@@ -1,0 +1,4 @@
+{
+  "exitCode": 1,
+  "error": "AssertionError [ERR_ASSERTION]: gestion no debe quedar tapado por otra capa"
+}
