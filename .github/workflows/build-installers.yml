@@ -1,5 +1,5 @@
 name: CorePoint installers for review
-# Corrige la vista de gestión y verifica navegación visible y sesión simulada (crm.8).
+# Compila instaladores de revisión y verifica navegación, cotizaciones, reportes y atención.
 
 on:
   workflow_dispatch:
@@ -123,7 +123,7 @@ jobs:
             let parent = null;
             try { parent = (await github.rest.git.getRef({...context.repo, ref: `heads/${qaBranch}`})).data.object.sha; }
             catch (error) { if (error.status !== 404) throw error; }
-            const qaFiles = fs.readdirSync('dist').filter(name => /^(gestion-inicio|gestion-proveedores|empleados-visible)\.png$/.test(name) || /^(navegacion|smoke-result)-.*\.json$/.test(name));
+            const qaFiles = fs.readdirSync('dist').filter(name => /^(gestion-inicio|gestion-proveedores|empleados-visible|reportes-visible|atencion-visible)\.png$/.test(name) || /^(navegacion|smoke-result)-.*\.json$/.test(name));
             if (!qaFiles.length) { core.notice('No hay capturas de navegación para revisar.'); return; }
             const qaTree = [];
             for (const name of qaFiles) {

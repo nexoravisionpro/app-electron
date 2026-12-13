@@ -14,19 +14,22 @@ async function checkNavigation(win,out){
    cp_purchase_orders:[owned({id:'qa-order',supplier_id:'qa-supplier',warehouse_id:'qa-warehouse',supplier_name:'Proveedor de prueba',reference:'OC-QA',expected_on:day,items:[{product_id:1,description:'Producto de prueba',quantity:2,unit_cost:100}],subtotal:200,discount:0,tax:16,total:232,status:'ordenada',revision:1})],
    cp_finance_accounts:[owned({id:'qa-receivable',kind:'cobrar',party:'Cliente de prueba',concept:'Saldo de prueba',reference:'QA-001',phone:'',amount:200,due_on:day,status:'abierta'}),owned({id:'qa-payable',kind:'pagar',party:'Proveedor de prueba',concept:'Pago de prueba',reference:'QA-002',phone:'',amount:232,due_on:day,status:'abierta'})],
    cp_finance_payments:[],cp_service_cases:[owned({id:'qa-case',subject:'Seguimiento de prueba',customer:'Cliente de prueba',category:'Soporte',priority:'alta',status:'abierto',owner_name:'Equipo de prueba',due_on:day,description:'Caso de muestra exclusivo de la compilación',resolution:''})],
-   cp_case_events:[],cp_business_goals:[owned({id:'qa-goal',month:day.slice(0,7)+'-01',sales_goal:1000,expense_budget:400,notes:'Meta de prueba'})],
+   cp_case_events:[],cp_service_messages:[owned({id:'qa-message',case_id:'qa-case',channel:'telefono',direction:'entrante',recipient:'',body:'Llamada de prueba',state:'registrado'})],
+   cp_crm_contacts:[],cp_crm_deals:[],cp_crm_tasks:[],cp_crm_calls:[],cp_crm_campaigns:[],
+   cp_fixed_assets:[],cp_production_recipes:[],cp_production_plans:[],cp_cycle_counts:[],cp_sale_items:[],
+   cp_business_goals:[owned({id:'qa-goal',month:day.slice(0,7)+'-01',sales_goal:1000,expense_budget:400,notes:'Meta de prueba'})],
    cp_business_events:[owned({id:'qa-event',action:'supplier.save',entity_id:'qa-supplier',summary:'Cuenta de prueba · supplier.save'})],
    cp_sales:[sale],tickets:[ticket],productos:[owned({id:1,nombre:'[QA] Producto de prueba (5 piezas) {costo:100.00} {min:8}',precio:150})],
    almacenes:[owned({id:'qa-warehouse',nombre:'Almacén de prueba',activo:true})],producto_existencias:[owned({id:'qa-stock',producto_id:1,almacen_id:'qa-warehouse',cantidad:5})],
    producto_stock_config:[owned({id:'qa-stock-config',producto_id:1,stock_minimo:8,stock_maximo:12,punto_reorden:8,stock_seguridad:2})],gastos:[expense],citas:[appointment]
   };
   window.__qaWriteAttempts=0;
-  window.sb={auth:{getSession:async()=>({data:{session:null},error:null})},from(table){const filters=[];let cap=500,one=false;return {select(){return this},eq(k,v){filters.push(r=>r[k]===v);return this},gt(k,v){filters.push(r=>r[k]>v);return this},order(){return this},limit(n){cap=n;return this},range(){return this},maybeSingle(){one=true;return this},then(resolve,reject){return Promise.resolve().then(()=>{const data=(rows[table]||[]).filter(r=>filters.every(f=>f(r))).slice(0,cap);return {data:one?(data[0]||null):data,error:null};}).then(resolve,reject)},insert(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},update(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},delete(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')}}},rpc(){window.__qaWriteAttempts++;throw Error('CI no permite operaciones de escritura')}};
+  window.sb={auth:{getSession:async()=>({data:{session:null},error:null})},from(table){const filters=[];let cap=500,one=false;return {select(){return this},eq(k,v){filters.push(r=>r[k]===v);return this},gte(k,v){filters.push(r=>r[k]>=v);return this},lte(k,v){filters.push(r=>r[k]<=v);return this},lt(k,v){filters.push(r=>r[k]<v);return this},gt(k,v){filters.push(r=>r[k]>v);return this},order(){return this},limit(n){cap=n;return this},range(){return this},maybeSingle(){one=true;return this},then(resolve,reject){return Promise.resolve().then(()=>{const data=(rows[table]||[]).filter(r=>filters.every(f=>f(r))).slice(0,cap);return {data:one?(data[0]||null):data,error:null};}).then(resolve,reject)},insert(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},update(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},delete(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')}}},rpc(){window.__qaWriteAttempts++;throw Error('CI no permite operaciones de escritura')}};
   window._currentUserId=u;window._cfgNegocio={nombreNegocio:'Negocio de prueba · QA'};
   document.querySelector('.nav-title').textContent='Negocio de prueba · QA';
   ['login-overlay','section-pass-overlay','cp-operator-overlay','splash','welcome-premium'].forEach(id=>{const e=document.getElementById(id);if(e){e.style.display='none';e.classList.remove('open');}});
   window._cpOperatorRequired=false;
-  ['gestion','empleados','agenda','gastos','cotizaciones','dashboard','inventario','historial'].forEach(name=>seccionesDesbloqueadas.add(name));
+  ['gestion','empleados','agenda','gastos','cotizaciones','dashboard','inventario','historial','planning','reportes','atencion','crm'].forEach(name=>seccionesDesbloqueadas.add(name));
   chartJsReady=true;_historialEstado='listo';baseDeDatosLocal=[ticket];
   _empleadosEstado='listo';empleadosDB=[owned({id:'qa-employee',nombre:'Empleado de prueba',rol:'Encargado',telefono:'',salario:5000,bono:0,deduccion:0,status:'activo',turno:'Flexible',details:{code:'QA-001',department:'Operaciones',hired:day,contract:'Indefinido'}})];pagosNominaDB=[];
   _citasEstado='listo';citasDB=[appointment];_gastosEstado='listo';gastosDB=[expense];
@@ -53,9 +56,21 @@ async function checkNavigation(win,out){
  const labels=['Proveedores','Compras','Por cobrar','Por pagar','Posventa y soporte','Reposición','Metas y presupuestos','Bitácora'];
  for(const label of labels)await check('gestion',`Array.from(document.querySelectorAll('#mgmt-tabs button')).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click();`,label==='Proveedores'?'gestion-proveedores.png':null);
  for(const name of ['empleados','agenda','gastos','cotizaciones','dashboard'])await check(name,`document.getElementById('sb-'+${JSON.stringify(name)}).click();`,name==='empleados'?'empleados-visible.png':null);
+ for(const name of ['planning','reportes','atencion','crm'])await check(name,`document.getElementById('sb-'+${JSON.stringify(name)}).click();`,name==='reportes'?'reportes-visible.png':name==='atencion'?'atencion-visible.png':null);
+ await win.webContents.executeJavaScript(`(()=>{document.getElementById('cp-report-kind').value='ventas';document.getElementById('cp-report-from').value=fechaLocalNomina(new Date());document.getElementById('cp-report-to').value=fechaLocalNomina(new Date());document.getElementById('cp-report-load').click();})()`);
+ await new Promise(resolve=>setTimeout(resolve,250));
+ const report=await win.webContents.executeJavaScript(`({status:document.getElementById('cp-report-status').textContent,csv:document.getElementById('cp-report-csv').disabled,pdf:document.getElementById('cp-report-pdf').disabled})`);
+ assert(report.status.includes('1 registros')&&!report.csv&&!report.pdf,'El botón Generar reporte debe cargar ventas y habilitar descargas');
+ await win.webContents.executeJavaScript(`document.getElementById('sb-atencion').click()`);
+ await new Promise(resolve=>setTimeout(resolve,250));
+ const service=await win.webContents.executeJavaScript(`(()=>{const c=document.querySelector('#cp-service-cases [data-case]');if(c)c.click();return {caseVisible:!!c,template:!!document.getElementById('cp-service-template'),composer:!document.getElementById('cp-service-composer').hidden}})()`);
+ assert(service.caseVisible&&service.template,'Atención debe mostrar el caso y su compositor');
+ await new Promise(resolve=>setTimeout(resolve,250));
+ assert(await win.webContents.executeJavaScript(`!document.getElementById('cp-service-composer').hidden`),'El botón del caso debe abrir el historial');
+ await win.webContents.executeJavaScript(`(()=>{document.getElementById('sb-cotizaciones').click();abrirNuevaCotizacion();return {catalog:!!document.getElementById('ops-cot-catalog'),delivery:!!document.getElementById('ops-cot-delivery'),deposit:!!document.getElementById('ops-cot-deposit')}})()`).then(fields=>assert(fields.catalog&&fields.delivery&&fields.deposit,'La cotización debe mostrar los campos nuevos'));
  await check('gestion',`document.getElementById('sb-gestion').click();`);
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));
- return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png']};
+ return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png']};
 }
 module.exports={checkNavigation};
