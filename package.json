@@ -68,7 +68,10 @@
       "management.js",
       "management.css",
       "planning.js",
-      "planning.css"
+      "planning.css",
+      "insights.js",
+      "service_center.js",
+      "insights_service.css"
     ],
     "dmg": {
       "sign": false

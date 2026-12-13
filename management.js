@@ -27,7 +27,7 @@ window.cpManagementRefresh=async function(){if(!window._currentUserId||!allowed(
  catch(e){if(!current(g,u))return;data={};error='No se pudieron cargar las fuentes. Actualiza para reintentar.';console.error('Gestión:',e);}
  finally{if(current(g,u)){loading=false;render();}}
 };
-window.cpOpenManagement=function(next='home'){if(!can('reports')||!allowed(next)){showToast('Este puesto no tiene acceso a esa sección','error');return;}if(editor&&!cpManagementClose())return;tab=next;page=0;$('mgmt-search').value='';$('mgmt-filter').value='';switchView('gestion');if(user!==window._currentUserId||!ready)cpManagementRefresh();else render();};
+window.cpOpenManagement=function(next='home'){if(next==='home'&&!allowed(next))next=Object.keys(names).find(allowed)||'home';if(!allowed(next)){showToast('Este puesto no tiene acceso a esa sección','error');return;}if(editor&&!cpManagementClose())return;tab=next;page=0;$('mgmt-search').value='';$('mgmt-filter').value='';switchView('gestion');if(user!==window._currentUserId||!ready)cpManagementRefresh();else render();};
 const pendingKey=u=>'cp_business_pending_v1:'+u;
 function pending(){try{const value=JSON.parse(localStorage.getItem(pendingKey(window._currentUserId))||'null');return value?.user===window._currentUserId?value:null;}catch(e){throw Error('No se pudo leer la operación pendiente. No vuelvas a registrar el movimiento hasta revisar su historial.');}}
 function pendingBanner(){try{const p=pending();$('mgmt-pending').innerHTML=p?'<div class="mgmt-notice">Hay una operación sin confirmar. Reintenta la misma referencia antes de registrar otra.<button class="btn-secondary" onclick="cpManagementRetry()">Revisar / reintentar</button></div>':'';}catch(e){$('mgmt-pending').textContent=e.message;}}

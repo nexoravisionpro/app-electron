@@ -34,6 +34,7 @@ function createBusinessPDF(input){
   table(['Descripción','Cantidad','P. unitario','Importe'],items.map(i=>[i.description,i.qty,money(i.price),money(i.total)]),[W-214,54,80,80]);
   const totals=calc?[['Subtotal',calc.subtotal],['Descuento',-calc.discount],[`Impuesto (${calc.tax}%)`,calc.taxAmount],['TOTAL MXN',calc.total]]:[['TOTAL MXN',amount]];
   ensure(totals.length*23+20);for(const [label,value] of totals){doc.font(label==='TOTAL MXN'?'CoreBold':'CoreRegular').fontSize(label==='TOTAL MXN'?13:10).fillColor('#17243B').text(label,250,y,{width:140}).text(money(value),390,y,{width:W-345,align:'right'});y+=23;}y+=15;
+  paragraph('Fecha estimada de entrega',d.delivery);paragraph('Anticipo propuesto',Number(d.deposit)>0?money(d.deposit)+' MXN':'');
   paragraph('Condiciones de pago y entrega',d.terms);paragraph('Notas',q.notas);paragraph('Estado del documento',q.estado||'pendiente');paragraph('Información del documento','Esta cotización no constituye un CFDI ni un comprobante de pago. Su aceptación no registra un cobro automáticamente.');
  }else{
   if(!Array.isArray(input.headers)||input.headers.length<1||input.headers.length>10||!Array.isArray(input.rows)||input.rows.length>10000)throw Error('Reporte inválido o superior a 10,000 filas');
