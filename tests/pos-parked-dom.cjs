@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {JSDOM}=require(process.env.JSDOM_PATH||'/tmp/cp-ops-tests/node_modules/jsdom');
+const html=fs.readFileSync(path.join(__dirname,'../Facture01.html'),'utf8');
+const dom=new JSDOM(html,{url:'https://corepoint.test',runScripts:'outside-only'}),w=dom.window,ctx=dom.getInternalVMContext();
+w.matchMedia=()=>({matches:false,addEventListener(){}});w.setTimeout=()=>0;w.setInterval=()=>0;w.confirm=()=>true;w.prompt=()=>'<Cliente>';w.showToast=()=>{};w.crypto.randomUUID=()=>'00000000-0000-4000-8000-000000000001';
+const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+for(const i of [5,6,9])vm.runInContext(scripts[i][2],ctx,{filename:'inline-'+i});
+w.onload=()=>{};
+w.showToast=()=>{};w._currentUserId='owner-a';w.cargarProductos=async()=>{};
+const run=s=>vm.runInContext(s,ctx),el=id=>w.document.getElementById(id);
+(async()=>{
+ run("catalogoProductos=[{id:1,nombre:'Artículo',codigo:'A1',precio:50,cantidad:5}];_catalogoCompleto=true");
+ el('cobro-search-input').value='A1';w.onCobroSearchKeydown({key:'Enter',preventDefault(){}});
+ assert.equal(w.cpCobroTieneProductos(),true);w.cpParkCurrentCart();assert.equal(w.cpCobroTieneProductos(),false);
+ const saved=JSON.parse(w.localStorage.getItem('cp_pos_carts_v1:owner-a'));
+ assert.equal(saved.length,1);assert.equal(saved[0].items[0].quantity,1);assert(!JSON.stringify(saved).includes('50'));
+ w.cpToggleParkedCarts();assert(!el('cp-parked-carts').querySelector('script'));
+ run("catalogoProductos[0].precio=70");await w.cpRestoreParkedCart(saved[0].id);
+ assert.equal(w.cpCobroTieneProductos(),true);assert(el('cobro-gran-total').textContent.includes('70'));
+ assert.equal(JSON.parse(w.localStorage.getItem('cp_pos_carts_v1:owner-a')).length,0);
+ console.log('POS_PARKED_OK: guardar, escapar etiqueta, recotizar y recuperar');dom.window.close();
+})().catch(error=>{console.error(error);dom.window.close();process.exit(1)});
