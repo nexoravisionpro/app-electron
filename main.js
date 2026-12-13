@@ -30,6 +30,10 @@ function createWindow() {
     }
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^mailto:[^\r\n]{1,8000}$/i.test(url) || /^https:\/\/wa\.me\/\d{10,15}(?:\?text=[^\r\n]*)?$/i.test(url)) {
+      shell.openExternal(url).catch(() => {})
+      return { action: 'deny' }
+    }
     if (url === 'https://nexora-server-2uub.onrender.com/telegram') {
       shell.openExternal(url).catch(() => {})
       return { action: 'deny' }
