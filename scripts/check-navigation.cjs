@@ -67,7 +67,9 @@ async function checkNavigation(win,out){
  assert(service.caseVisible&&service.template,'Atención debe mostrar el caso y su compositor');
  await new Promise(resolve=>setTimeout(resolve,250));
  assert(await win.webContents.executeJavaScript(`!document.getElementById('cp-service-composer').hidden`),'El botón del caso debe abrir el historial');
- await win.webContents.executeJavaScript(`(()=>{document.getElementById('sb-cotizaciones').click();abrirNuevaCotizacion();return {catalog:!!document.getElementById('ops-cot-catalog'),delivery:!!document.getElementById('ops-cot-delivery'),deposit:!!document.getElementById('ops-cot-deposit')}})()`).then(fields=>assert(fields.catalog&&fields.delivery&&fields.deposit,'La cotización debe mostrar los campos nuevos'));
+ const quote=await win.webContents.executeJavaScript(`(()=>{document.getElementById('sb-cotizaciones').click();abrirNuevaCotizacion();const overlay=document.getElementById('modal-cot-overlay');return {open:overlay.classList.contains('open'),catalog:!!document.getElementById('ops-cot-catalog'),delivery:!!document.getElementById('ops-cot-delivery'),deposit:!!document.getElementById('ops-cot-deposit')}})()`);
+ assert(quote.open&&quote.catalog&&quote.delivery&&quote.deposit,'La ventana de cotización debe abrir y mostrar sus campos nuevos');
+ assert(await win.webContents.executeJavaScript(`(()=>{cerrarModalCot();return !document.getElementById('modal-cot-overlay').classList.contains('open')})()`),'El botón de cerrar cotización debe despejar la pantalla');
  await check('gestion',`document.getElementById('sb-gestion').click();`);
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));

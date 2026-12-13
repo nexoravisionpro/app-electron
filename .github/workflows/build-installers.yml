@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/build-installers.yml']
+    paths: ['.github/workflows/build-installers.yml', 'scripts/check-navigation.cjs']
 
 permissions:
   contents: write
