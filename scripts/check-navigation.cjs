@@ -57,6 +57,14 @@ async function checkNavigation(win,out){
  for(const label of labels)await check('gestion',`Array.from(document.querySelectorAll('#mgmt-tabs button')).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click();`,label==='Proveedores'?'gestion-proveedores.png':null);
  for(const name of ['empleados','agenda','gastos','cotizaciones','dashboard'])await check(name,`document.getElementById('sb-'+${JSON.stringify(name)}).click();`,name==='empleados'?'empleados-visible.png':null);
  for(const name of ['planning','reportes','atencion','crm'])await check(name,`document.getElementById('sb-'+${JSON.stringify(name)}).click();`,name==='reportes'?'reportes-visible.png':name==='atencion'?'atencion-visible.png':null);
+ await check('reportes',`document.getElementById('sb-reportes').click();document.getElementById('cp-open-decisions').click();`);
+ await win.webContents.executeJavaScript(`(()=>{document.getElementById('cp-dec-kind').value='hours';document.getElementById('cp-dec-from').value='2020-01-01';document.getElementById('cp-dec-to').value='2099-12-31';document.getElementById('cp-dec-generate').click();})()`);
+ await new Promise(resolve=>setTimeout(resolve,300));
+ const decisions=await win.webContents.executeJavaScript(`({tools:document.getElementById('cp-dec-kind').options.length,visible:!document.getElementById('cp-decisions').hidden,summary:document.getElementById('cp-dec-summary').textContent,csv:document.getElementById('cp-dec-csv').disabled,pdf:document.getElementById('cp-dec-pdf').disabled})`);
+ assert.equal(decisions.tools,13,'El centro debe ofrecer las 13 herramientas');
+ assert(decisions.visible&&decisions.summary.includes('tickets')&&!decisions.csv&&!decisions.pdf,'Analizar debe mostrar las ventas y habilitar exportaciones');
+ fs.writeFileSync(path.join(out,'decisiones-visible.png'),(await win.webContents.capturePage()).toPNG());
+ assert(await win.webContents.executeJavaScript(`(()=>{document.getElementById('cp-back-reports').click();return document.getElementById('cp-decisions').hidden})()`),'Volver a reportes debe cerrar las herramientas');
  await win.webContents.executeJavaScript(`(()=>{document.getElementById('cp-report-kind').value='ventas';document.getElementById('cp-report-from').value=fechaLocalNomina(new Date());document.getElementById('cp-report-to').value=fechaLocalNomina(new Date());document.getElementById('cp-report-load').click();})()`);
  await new Promise(resolve=>setTimeout(resolve,250));
  const report=await win.webContents.executeJavaScript(`({status:document.getElementById('cp-report-status').textContent,csv:document.getElementById('cp-report-csv').disabled,pdf:document.getElementById('cp-report-pdf').disabled})`);
@@ -73,6 +81,6 @@ async function checkNavigation(win,out){
  await check('gestion',`document.getElementById('sb-gestion').click();`);
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));
- return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png']};
+ return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png','decisiones-visible.png']};
 }
 module.exports={checkNavigation};
