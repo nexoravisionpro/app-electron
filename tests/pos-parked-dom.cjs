@@ -18,5 +18,7 @@ const run=s=>vm.runInContext(s,ctx),el=id=>w.document.getElementById(id);
  run("catalogoProductos[0].precio=70");await w.cpRestoreParkedCart(saved[0].id);
  assert.equal(w.cpCobroTieneProductos(),true);assert(el('cobro-gran-total').textContent.includes('70'));
  assert.equal(JSON.parse(w.localStorage.getItem('cp_pos_carts_v1:owner-a')).length,0);
+ w._currentUserId='owner-b';w.cpParkCurrentCart();assert.equal(w.localStorage.getItem('cp_pos_carts_v1:owner-b'),null);
+ assert.equal(w.cpCobroTieneProductos(),false,'El carrito activo se vacía al cambiar de cuenta');
  console.log('POS_PARKED_OK: guardar, escapar etiqueta, recotizar y recuperar');dom.window.close();
 })().catch(error=>{console.error(error);dom.window.close();process.exit(1)});

@@ -12403,6 +12403,20 @@ setTimeout(function() {
 <script>
 (function () {
   let carritoCobro = [];
+  let cartUser = window._currentUserId || null;
+  function syncCartUser() {
+    if (cartUser === (window._currentUserId || null)) return;
+    carritoCobro = [];
+    cartUser = window._currentUserId || null;
+    document.getElementById('cp-parked-carts').hidden = true;
+  }
+  const resetCartEditors = window.cpResetCommercialEditors;
+  window.cpResetCommercialEditors = function () {
+    resetCartEditors?.();
+    carritoCobro = [];
+    cartUser = window._currentUserId || null;
+    document.getElementById('cp-parked-carts').hidden = true;
+  };
   const parkedKey = () => 'cp_pos_carts_v1:' + window._currentUserId;
   function parkedCarts() {
     if (!window._currentUserId) return [];
@@ -12423,6 +12437,7 @@ setTimeout(function() {
     renderParkedCarts();
   };
   window.cpParkCurrentCart = function () {
+    syncCartUser();
     if (!window._currentUserId || !carritoCobro.length) return showToast('Agrega productos antes de guardar el carrito', 'error');
     const label = prompt('Nombre del carrito', 'Cliente en espera');
     if (label === null) return;
@@ -12438,6 +12453,7 @@ setTimeout(function() {
     showToast('Carrito guardado. Las existencias se revisarán al recuperarlo.', 'success');
   };
   window.cpRestoreParkedCart = async function (id) {
+    syncCartUser();
     const user = window._currentUserId, cart = parkedCarts().find(item => item.id === id);
     if (!user || !cart) return;
     if (carritoCobro.length && !confirm('¿Reemplazar el carrito actual? Puedes guardarlo antes.')) return;
@@ -12518,6 +12534,7 @@ setTimeout(function() {
 
   // ── ABRIR / CERRAR PANTALLA ──
   window.abrirPantallaCobro = function () {
+    syncCartUser();
     document.getElementById('cobro-overlay').classList.add('open');
     document.body.style.overflow = 'hidden';
     poblarSelectReglaProducto();
@@ -12697,6 +12714,7 @@ setTimeout(function() {
 
   // ── CARRITO: AGREGAR / QUITAR / CANTIDADES ──
   function agregarProductoCarrito(p) {
+    syncCartUser();
     const stock = obtenerStockDisponible(p.id);
     const existente = carritoCobro.find(x => x.id === p.id);
     if (existente) {
