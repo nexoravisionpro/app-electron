@@ -64,3 +64,10 @@
  window.cpLoadInsights=function(){if(!window._currentUserId||typeof cpHasPermission!=='function'||!cpHasPermission('reports'))return;if(user!==window._currentUserId)reset();options();const now=new Date();if(!$('cp-report-to').value)$('cp-report-to').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');if(!$('cp-report-from').value){const start=new Date(now.getFullYear(),now.getMonth(),1);$('cp-report-from').value=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),'01'].join('-');}};
  const oldReset=window.cpResetCommercialEditors;window.cpResetCommercialEditors=function(){oldReset?.();reset();};
 })();
+// Las herramientas avanzadas se cargan desde archivos locales del instalador.
+(()=>{
+ const css=document.createElement('link');css.rel='stylesheet';css.href='decision.css';document.head.append(css);
+ const engine=document.createElement('script');engine.src='decision-engine.js';
+ engine.onload=()=>{const center=document.createElement('script');center.src='decision_center.js';document.body.append(center);};
+ document.body.append(engine);
+})();
