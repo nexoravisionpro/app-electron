@@ -71,3 +71,9 @@
  engine.onload=()=>{const center=document.createElement('script');center.src='decision_center.js';document.body.append(center);};
  document.body.append(engine);
 })();
+(()=>{
+ const css=document.createElement('link');css.rel='stylesheet';css.href='advanced.css';document.head.append(css);
+ const engine=document.createElement('script');engine.src='advanced-engine.js';
+ engine.onload=()=>{const ui=document.createElement('script');ui.src='advanced-workspaces.js';document.body.append(ui);};
+ document.body.append(engine);
+})();

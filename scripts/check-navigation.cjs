@@ -79,8 +79,22 @@ async function checkNavigation(win,out){
  assert(quote.open&&quote.catalog&&quote.delivery&&quote.deposit,'La ventana de cotización debe abrir y mostrar sus campos nuevos');
  assert(await win.webContents.executeJavaScript(`(()=>{cerrarModalCot();return !document.getElementById('modal-cot-overlay').classList.contains('open')})()`),'El botón de cerrar cotización debe despejar la pantalla');
  await check('gestion',`document.getElementById('sb-gestion').click();`);
+ const advancedCount=await win.webContents.executeJavaScript(`({modules:document.querySelectorAll('[data-advanced-open]').length,options:Object.values(window.CPAdvanced?.definitions||{}).reduce((n,d)=>n+Object.keys(d.modes).length,0),home:!!document.querySelector('#view-operacion [data-advanced-open]')})`);
+ assert.equal(advancedCount.modules,11,'Las opciones avanzadas deben aparecer en 11 módulos');
+ assert.equal(advancedCount.options,33,'Deben estar disponibles 33 herramientas contextuales');
+ assert.equal(advancedCount.home,false,'La pantalla inicial debe conservarse sin opciones nuevas');
+ await win.webContents.executeJavaScript(`document.querySelector('#view-gestion [data-advanced-open]').click()`);
+ await new Promise(resolve=>setTimeout(resolve,350));
+ const advancedGestion=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-gestion .cp-advanced-panel').hidden,status:document.querySelector('#view-gestion [data-advanced-status]').textContent,table:document.querySelector('#view-gestion [data-advanced-table]').textContent,csv:document.querySelector('#view-gestion [data-advanced-csv]').disabled})`);
+ assert(advancedGestion.visible&&advancedGestion.status.includes('registros')&&advancedGestion.table.includes('Proveedor de prueba')&&!advancedGestion.csv,'Gestión avanzada debe consultar órdenes reales y habilitar exportación');
+ fs.writeFileSync(path.join(out,'gestion-avanzada.png'),(await win.webContents.capturePage()).toPNG());
+ await win.webContents.executeJavaScript(`document.querySelector('#view-gestion [data-advanced-close]').click();document.getElementById('sb-inventario').click();document.querySelector('#view-inventario [data-advanced-open]').click()`);
+ await new Promise(resolve=>setTimeout(resolve,350));
+ const advancedStock=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-inventario .cp-advanced-panel').hidden,table:document.querySelector('#view-inventario [data-advanced-table]').textContent})`);
+ assert(advancedStock.visible&&advancedStock.table.includes('Almacén de prueba'),'Inventario avanzado debe mostrar las existencias por almacén');
+ fs.writeFileSync(path.join(out,'inventario-avanzado.png'),(await win.webContents.capturePage()).toPNG());
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));
- return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png','decisiones-visible.png']};
+ return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png','decisiones-visible.png','gestion-avanzada.png','inventario-avanzado.png']};
 }
 module.exports={checkNavigation};

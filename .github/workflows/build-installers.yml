@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/build-installers.yml', 'scripts/check-navigation.cjs', 'insights.js', 'package.json', 'decision-*.js', 'decision.css']
+    paths: ['.github/workflows/build-installers.yml', 'scripts/check-navigation.cjs', 'insights.js', 'package.json', 'decision-*.js', 'decision.css', 'advanced-*.js', 'advanced.css']
 
 permissions:
   contents: write
@@ -123,7 +123,7 @@ jobs:
             let parent = null;
             try { parent = (await github.rest.git.getRef({...context.repo, ref: `heads/${qaBranch}`})).data.object.sha; }
             catch (error) { if (error.status !== 404) throw error; }
-            const qaFiles = fs.readdirSync('dist').filter(name => /^(gestion-inicio|gestion-proveedores|empleados-visible|reportes-visible|atencion-visible|decisiones-visible)\.png$/.test(name) || /^(navegacion|smoke-result)-.*\.json$/.test(name));
+            const qaFiles = fs.readdirSync('dist').filter(name => /^(gestion-inicio|gestion-proveedores|empleados-visible|reportes-visible|atencion-visible|decisiones-visible|gestion-avanzada|inventario-avanzado)\.png$/.test(name) || /^(navegacion|smoke-result)-.*\.json$/.test(name));
             if (!qaFiles.length) { core.notice('No hay capturas de navegación para revisar.'); return; }
             const qaTree = [];
             for (const name of qaFiles) {
