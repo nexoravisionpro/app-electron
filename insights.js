@@ -77,3 +77,11 @@
  engine.onload=()=>{const ui=document.createElement('script');ui.src='advanced-workspaces.js';document.body.append(ui);};
  document.body.append(engine);
 })();
+
+// Flujos CRM y empresariales incluidos en el instalador.
+(()=>{
+ const css=document.createElement('link');css.rel='stylesheet';css.href='work-suite.css';document.head.append(css);
+ const config=document.createElement('script');config.src='work-suite-config.js';
+ config.onload=()=>{const ui=document.createElement('script');ui.src='work-suite.js';document.body.append(ui)};
+ document.body.append(config);
+})();
