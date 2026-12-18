@@ -1,6 +1,6 @@
 {
   "name": "html-basico",
-  "version": "1.0.3-crm.9",
+  "version": "1.0.3-crm.10",
   "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -74,7 +74,10 @@
       "insights_service.css",
       "decision-engine.js",
       "decision_center.js",
-      "decision.css"
+      "decision.css",
+      "advanced-engine.js",
+      "advanced-workspaces.js",
+      "advanced.css"
     ],
     "dmg": {
       "sign": false
