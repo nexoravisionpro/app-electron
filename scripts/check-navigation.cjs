@@ -16,6 +16,7 @@ async function checkNavigation(win,out){
    cp_finance_payments:[],cp_service_cases:[owned({id:'qa-case',subject:'Seguimiento de prueba',customer:'Cliente de prueba',category:'Soporte',priority:'alta',status:'abierto',owner_name:'Equipo de prueba',due_on:day,description:'Caso de muestra exclusivo de la compilación',resolution:''})],
    cp_case_events:[],cp_service_messages:[owned({id:'qa-message',case_id:'qa-case',channel:'telefono',direction:'entrante',recipient:'',body:'Llamada de prueba',state:'registrado'})],
    cp_crm_contacts:[],cp_crm_deals:[],cp_crm_tasks:[],cp_crm_calls:[],cp_crm_campaigns:[],
+   cp_work_records:[owned({id:'qa-work-crm',kind:'prospectos',title:'Prospecto de prueba',party:'Cliente QA',contact:'',owner_name:'Vendedor QA',due_on:day,priority:'alta',status:'pendiente',description:'Seguimiento comercial',reference:'QA-CRM',details:{source:'Redes'},revision:1}),owned({id:'qa-work-normal',kind:'proyectos',title:'Proyecto de prueba',party:'Empresa QA',contact:'',owner_name:'Operador QA',due_on:day,priority:'normal',status:'en_proceso',description:'Proyecto operativo',reference:'QA-ERP',details:{milestone:'Fase uno'},revision:1})],cp_work_events:[],
    cp_fixed_assets:[],cp_production_recipes:[],cp_production_plans:[],cp_cycle_counts:[],cp_sale_items:[],
    cp_business_goals:[owned({id:'qa-goal',month:day.slice(0,7)+'-01',sales_goal:1000,expense_budget:400,notes:'Meta de prueba'})],
    cp_business_events:[owned({id:'qa-event',action:'supplier.save',entity_id:'qa-supplier',summary:'Cuenta de prueba · supplier.save'})],
@@ -29,7 +30,7 @@ async function checkNavigation(win,out){
   document.querySelector('.nav-title').textContent='Negocio de prueba · QA';
   ['login-overlay','section-pass-overlay','cp-operator-overlay','splash','welcome-premium'].forEach(id=>{const e=document.getElementById(id);if(e){e.style.display='none';e.classList.remove('open');}});
   window._cpOperatorRequired=false;
-  ['gestion','empleados','agenda','gastos','cotizaciones','dashboard','inventario','historial','planning','reportes','atencion','crm'].forEach(name=>seccionesDesbloqueadas.add(name));
+  ['gestion','empleados','agenda','gastos','cotizaciones','dashboard','inventario','historial','planning','reportes','atencion','crm','work-suite'].forEach(name=>seccionesDesbloqueadas.add(name));
   chartJsReady=true;_historialEstado='listo';baseDeDatosLocal=[ticket];
   _empleadosEstado='listo';empleadosDB=[owned({id:'qa-employee',nombre:'Empleado de prueba',rol:'Encargado',telefono:'',salario:5000,bono:0,deduccion:0,status:'activo',turno:'Flexible',details:{code:'QA-001',department:'Operaciones',hired:day,contract:'Indefinido'}})];pagosNominaDB=[];
   _citasEstado='listo';citasDB=[appointment];_gastosEstado='listo';gastosDB=[expense];
@@ -83,6 +84,13 @@ async function checkNavigation(win,out){
  assert.equal(advancedCount.modules,11,'Las opciones avanzadas deben aparecer en 11 módulos');
  assert.equal(advancedCount.options,33,'Deben estar disponibles 33 herramientas contextuales');
  assert.equal(advancedCount.home,false,'La pantalla inicial debe conservarse sin opciones nuevas');
+ await check('work-suite',`document.querySelector('[data-work-kind=proyectos]').click();`,'trabajo-empresarial.png');
+ await new Promise(resolve=>setTimeout(resolve,200));
+ assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Proyecto de prueba')`),'Proyectos debe mostrar registros reales de la cuenta');
+ await check('crm',`document.querySelector('[data-work-kind=prospectos]').click();`,'crm-prospectos.png');
+ await new Promise(resolve=>setTimeout(resolve,200));
+ assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Prospecto de prueba')`),'Prospectos debe mostrar registros reales de la cuenta');
+ assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===18`),'Los 18 módulos deben estar visibles para el dueño');
  await win.webContents.executeJavaScript(`document.querySelector('#view-gestion [data-advanced-open]').click()`);
  await new Promise(resolve=>setTimeout(resolve,350));
  const advancedGestion=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-gestion .cp-advanced-panel').hidden,status:document.querySelector('#view-gestion [data-advanced-status]').textContent,table:document.querySelector('#view-gestion [data-advanced-table]').textContent,csv:document.querySelector('#view-gestion [data-advanced-csv]').disabled})`);
