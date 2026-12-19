@@ -1,0 +1,28 @@
+name: Validate Core Point Control changes
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate packaged source
+        run: node scripts/check-package.cjs
+      - name: Test server and inventory model
+        run: |
+          node portal-code-service/test.cjs
+          node tests/inventory-suite-model.cjs
+      - name: Install DOM test runtime
+        run: npm install --prefix /tmp/cp-ops-tests jsdom@26 --no-audit --no-fund
+      - name: Test navigation and workspaces
+        run: |
+          node tests/advanced-workspaces.cjs
+          node tests/management-navigation-dom.cjs
