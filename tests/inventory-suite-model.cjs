@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),m=require('../inventory-suite-model.js');
+assert.equal(m.tabs.length,7);assert.equal(new Set(m.tabs.map(t=>t.id)).size,7);
+const products=[{id:1,nombre:'Lote A'},{id:2,nombre:'Serie B'},{id:3,nombre:'Serie C'}],stock=[{producto_id:1,almacen_id:'a',cantidad:4}];
+const parse=n=>n==='Lote A'?{nombre:n,codigo:'L',lotes:[{lote:'L-01',cantidad:3,caducidad:'2026-12-17'}]}:n==='Serie B'?{nombre:n,pzModo:'i',cantidad:2,piezas:['X-001','X-002']}: {nombre:n,pzModo:'i',cantidad:1,piezas:['X-001']};
+const lots=m.lots(products,stock,parse,'2026-12-18');assert.equal(lots.length,1);assert.equal(lots[0].state,'Caducado');assert.equal(lots[0].difference,-1);
+const serials=m.serials(products,parse);assert.equal(serials.filter(x=>x.state==='Código duplicado').length,2);
+const snapshot={warehouse_id:null,details:{rows:[{product_id:1,warehouse_id:'a',quantity:4},{product_id:2,warehouse_id:null,quantity:0}]}};
+const delta=m.snapshotDiff(snapshot,[{producto_id:1,almacen_id:'a',cantidad:5},{producto_id:1,almacen_id:'b',cantidad:2},{producto_id:2,almacen_id:'c',cantidad:1}]);
+assert.equal(delta.find(r=>r.product_id===1&&r.warehouse_id==='a').difference,1);assert.equal(delta.find(r=>r.product_id===1&&r.warehouse_id==='b').difference,2);assert.equal(delta.find(r=>r.product_id===2).difference,1);
+console.log('INVENTORY_SEVEN_MODEL_OK');

@@ -16,6 +16,7 @@ async function checkNavigation(win,out){
    cp_finance_payments:[],cp_service_cases:[owned({id:'qa-case',subject:'Seguimiento de prueba',customer:'Cliente de prueba',category:'Soporte',priority:'alta',status:'abierto',owner_name:'Equipo de prueba',due_on:day,description:'Caso de muestra exclusivo de la compilación',resolution:''})],
    cp_case_events:[],cp_service_messages:[owned({id:'qa-message',case_id:'qa-case',channel:'telefono',direction:'entrante',recipient:'',body:'Llamada de prueba',state:'registrado'})],
    cp_crm_contacts:[],cp_crm_deals:[],cp_crm_tasks:[],cp_crm_calls:[],cp_crm_campaigns:[],
+   cp_inventory_records:[owned({id:'qa-location',kind:'location',product_id:1,warehouse_id:'qa-warehouse',supplier_id:null,title:'Pasillo A · prueba',due_on:null,status:'activo',details:{code:'A-01',capacity:'20'},revision:1})],cp_inventory_events:[],
    cp_work_records:[owned({id:'qa-work-crm',kind:'prospectos',title:'Prospecto de prueba',party:'Cliente QA',contact:'',owner_name:'Vendedor QA',due_on:day,priority:'alta',status:'pendiente',description:'Seguimiento comercial',reference:'QA-CRM',details:{source:'Redes'},revision:1}),owned({id:'qa-work-normal',kind:'proyectos',title:'Proyecto de prueba',party:'Empresa QA',contact:'',owner_name:'Operador QA',due_on:day,priority:'normal',status:'en_proceso',description:'Proyecto operativo',reference:'QA-ERP',details:{milestone:'Fase uno'},revision:1})],cp_work_events:[],
    cp_fixed_assets:[],cp_production_recipes:[],cp_production_plans:[],cp_cycle_counts:[],cp_sale_items:[],
    cp_business_goals:[owned({id:'qa-goal',month:day.slice(0,7)+'-01',sales_goal:1000,expense_budget:400,notes:'Meta de prueba'})],
@@ -100,6 +101,16 @@ async function checkNavigation(win,out){
  await new Promise(resolve=>setTimeout(resolve,350));
  const advancedStock=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-inventario .cp-advanced-panel').hidden,table:document.querySelector('#view-inventario [data-advanced-table]').textContent})`);
  assert(advancedStock.visible&&advancedStock.table.includes('Almacén de prueba'),'Inventario avanzado debe mostrar las existencias por almacén');
+ await win.webContents.executeJavaScript(`document.getElementById('cp-inv7-open').click()`);
+ await new Promise(resolve=>setTimeout(resolve,350));
+ const inventorySeven=await win.webContents.executeJavaScript(`({tabs:document.querySelectorAll('[data-inv7-tab]').length,visible:!document.getElementById('cp-inv7').hidden,record:document.getElementById('cp-inv7-list').textContent.includes('Pasillo A'),writes:window.__qaWriteAttempts})`);
+ assert(inventorySeven.visible&&inventorySeven.tabs===7&&inventorySeven.record&&inventorySeven.writes===0,'Las siete herramientas deben mostrar ubicaciones de la cuenta sin escribir');
+ await win.webContents.executeJavaScript(`document.querySelector('[data-inv7-tab=lots]').click()`);
+ assert(await win.webContents.executeJavaScript(`document.getElementById('cp-inv7-count').textContent.includes('Lotes y caducidad')`),'La pestaña de lotes debe responder');
+ await win.webContents.executeJavaScript(`document.querySelector('[data-inv7-tab=snapshots]').click();document.getElementById('cp-inv7-new').click()`);
+ assert(await win.webContents.executeJavaScript(`document.getElementById('cp-inv7-dialog').open&&document.getElementById('cp-inv7-fields').querySelector('[name=warehouse_id]')!==null`),'El formulario de corte debe abrir y permitir escoger almacén');
+ await win.webContents.executeJavaScript(`document.getElementById('cp-inv7-cancel').click()`);
+ assert(await win.webContents.executeJavaScript(`!document.getElementById('cp-inv7-dialog').open&&window.__qaWriteAttempts===0`),'Cancelar debe cerrar sin guardar');
  fs.writeFileSync(path.join(out,'inventario-avanzado.png'),(await win.webContents.capturePage()).toPNG());
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));

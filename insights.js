@@ -85,3 +85,11 @@
  config.onload=()=>{const ui=document.createElement('script');ui.src='work-suite.js';document.body.append(ui)};
  document.body.append(config);
 })();
+
+// Siete flujos de inventario, cargados desde los archivos del instalador.
+(()=>{
+ const css=document.createElement('link');css.rel='stylesheet';css.href='inventory-suite.css';document.head.append(css);
+ const model=document.createElement('script');model.src='inventory-suite-model.js';
+ model.onload=()=>{const ui=document.createElement('script');ui.src='inventory-suite.js';document.body.append(ui)};
+ document.body.append(model);
+})();
