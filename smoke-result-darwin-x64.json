@@ -1,0 +1,29 @@
+{
+  "exitCode": 1,
+  "error": "Falló el arranque del paquete",
+  "state": {
+    "telegram": true,
+    "crm": true,
+    "sessionReset": true,
+    "auth": true,
+    "login": true,
+    "calls": true,
+    "campaigns": true,
+    "unauthenticated": true,
+    "employeeDetails": true,
+    "quoteItems": true,
+    "appointmentCalendar": true,
+    "expensePayments": true,
+    "reportFilters": true,
+    "decisions": true,
+    "advanced": false,
+    "workSuite": false,
+    "inventorySeven": false,
+    "management": true,
+    "managementTabs": true,
+    "managementForms": true,
+    "managementRetry": true,
+    "pdfBridge": true
+  },
+  "errors": []
+}
