@@ -83,7 +83,8 @@
       "work-suite.css",
       "inventory-suite-model.js",
       "inventory-suite.js",
-      "inventory-suite.css"
+      "inventory-suite.css",
+      "portal-sync.js"
     ],
     "dmg": {
       "sign": false
