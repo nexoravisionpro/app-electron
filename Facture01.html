@@ -2422,6 +2422,10 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
 <link rel="stylesheet" href="management.css">
 <link rel="stylesheet" href="planning.css">
 <link rel="stylesheet" href="insights_service.css">
+<link rel="stylesheet" href="decision.css">
+<link rel="stylesheet" href="advanced.css">
+<link rel="stylesheet" href="work-suite.css">
+<link rel="stylesheet" href="inventory-suite.css">
 </head>
 <body>
 
@@ -12182,6 +12186,7 @@ setTimeout(function() {
     userLabel.textContent   = user.email || '';
     window._currentUserEmail = user.email || '';
     window._currentUserId    = user.id;
+    window.cpPortalSync?.();
 
     // Bienvenida premium — se dispara PRIMERO y de forma independiente,
     // para que ningún error en las cargas de datos de abajo pueda
@@ -12309,6 +12314,7 @@ setTimeout(function() {
     userLabel.textContent   = '';
     window._currentUserEmail = null;
     window._currentUserId    = null;
+    window.cpPortalReset?.();
     if (typeof seccionesDesbloqueadas !== 'undefined') seccionesDesbloqueadas.clear();
     emailInp.value  = '';
     passInp.value   = '';
@@ -14734,6 +14740,11 @@ to authenticated;`;
 
   function cpCanOpenView(view) {
     if (view === 'gestion' && ['reports','inventory','customers','expenses'].some(cpHasPermission)) return true;
+    var portal = window.cpPortalConfig;
+    if (portal?.views?.[view]?.enabled === false || (view === 'crm' && portal?.modules?.crm === false) || (view === 'planning' && portal?.modules?.planning === false) || (view === 'work-suite' && portal?.modules?.workSuite === false)) {
+      try { showToast('Esta sección está desactivada desde Core Point Control', 'error'); } catch (_) {}
+      return false;
+    }
     var permission = CP_VIEW_PERMISSIONS[view];
     if (!permission || cpHasPermission(permission)) return true;
     cpRequirePermission(permission);
@@ -14803,13 +14814,21 @@ to authenticated;`;
 
   function cpRenderRoleMenu() {
     Object.keys(CP_VIEW_PERMISSIONS).forEach(function (view) {
-      var allowed = view === 'gestion' ? ['reports','inventory','customers','expenses'].some(cpHasPermission) : cpHasPermission(CP_VIEW_PERMISSIONS[view]);
+      var allowed = (view === 'gestion' ? ['reports','inventory','customers','expenses'].some(cpHasPermission) : cpHasPermission(CP_VIEW_PERMISSIONS[view])) && window.cpPortalConfig?.views?.[view]?.enabled !== false;
+      if (view === 'crm' && window.cpPortalConfig?.modules?.crm === false) allowed = false;
+      if (view === 'planning' && window.cpPortalConfig?.modules?.planning === false) allowed = false;
+      var portalLabel = window.cpPortalConfig?.views?.[view]?.label;
+      if (portalLabel) { if (cpEl('sb-' + view)) cpEl('sb-' + view).title = portalLabel; document.querySelectorAll('.mobile-tab[data-view= + view + ]').forEach(function (tab) { tab.textContent = portalLabel; }); }
       var sidebar = cpEl('sb-' + view);
       if (sidebar) sidebar.classList.toggle('cp-role-hidden', !allowed);
       document.querySelectorAll('.mobile-tab[data-view="' + view + '"]').forEach(function (tab) {
         tab.classList.toggle('cp-role-hidden', !allowed);
       });
     });
+    var suite = cpEl('sb-work-suite');
+    if (suite) suite.classList.toggle('cp-role-hidden', window.cpPortalConfig?.modules?.workSuite === false || window.cpPortalConfig?.views?.['work-suite']?.enabled === false);
+    var inv7 = cpEl('cp-inv7-open');
+    if (inv7) inv7.hidden = window.cpPortalConfig?.modules?.inventorySeven === false;
     var promo = cpEl('sb-promos');
     if (promo) promo.classList.toggle('cp-role-hidden', !cpHasPermission('inventory'));
     var cashNav = cpEl('cp-cash-nav-pill');
@@ -16336,6 +16355,24 @@ to authenticated;`;
     };
   }
 
+  var cpDefaultRolePermissions = Object.fromEntries(Object.entries(CP_ROLE_PERMISSIONS).map(function (entry) { return [entry[0], entry[1].slice()]; }));
+  window.cpApplyPortalConfig = function (config) {
+    if (config && (typeof config !== 'object' || !config.roles || !config.modules || !config.notice)) return false;
+    window.cpPortalConfig = config || null;
+    ['manager','cashier','inventory'].forEach(function (role) {
+      var remote = config?.roles?.[role];
+      CP_ROLE_PERMISSIONS[role] = Array.isArray(remote) && remote.every(function (key) { return /^[a-z_]+$/.test(key); }) ? remote.slice() : cpDefaultRolePermissions[role].slice();
+    });
+    document.documentElement.style.setProperty('--accent', /^#[0-9a-fA-F]{6}$/.test(config?.appearance?.accent || '') ? config.appearance.accent : '#1C4ED8');
+    document.title = config?.appearance?.subtitle ? 'Core Point · ' + String(config.appearance.subtitle).slice(0,80) : 'Core Point';
+    var banner = cpEl('cp-portal-notice');
+    if (!banner) { banner = document.createElement('div'); banner.id = 'cp-portal-notice'; banner.setAttribute('role','status'); banner.style.cssText = 'position:fixed;top:12px;right:20px;z-index:9000;max-width:420px;padding:11px 15px;background:var(--surface,#fff);border:1px solid var(--accent);border-radius:9px;box-shadow:0 4px 15px #0002;font:12px sans-serif;'; document.body.append(banner); }
+    banner.hidden = !config?.notice?.enabled || !config?.notice?.text;
+    banner.textContent = String(config?.notice?.text || '').slice(0,200);
+    cpRenderRoleMenu();
+    window.cpWorkSuiteRefreshConfig?.();
+    return true;
+  };
   Object.assign(window, {
     cpBuildSaleSnapshot: cpBuildSaleSnapshot,
     cpCaptureSale: cpCaptureSale,
@@ -18535,4 +18572,13 @@ window.cpResetCRM=function(){
 <script src="planning.js"></script>
 <script src="insights.js"></script>
 <script src="service_center.js"></script>
+<script src="decision-engine.js"></script>
+<script src="decision_center.js"></script>
+<script src="advanced-engine.js"></script>
+<script src="advanced-workspaces.js"></script>
+<script src="work-suite-config.js"></script>
+<script src="work-suite.js"></script>
+<script src="inventory-suite-model.js"></script>
+<script src="inventory-suite.js"></script>
+<script src="portal-sync.js"></script>
 </body></html>

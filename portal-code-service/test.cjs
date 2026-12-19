@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict');
+process.env.GITHUB_TOKEN='test-token';process.env.SUPABASE_ANON_KEY='test-anon';
+const {server}=require('./server');
+const org='11111111-1111-4111-8111-111111111111',user='22222222-2222-4222-8222-222222222222',sha='a'.repeat(40);
+const calls=[];
+const nativeFetch=global.fetch;
+global.fetch=async(url,options={})=>{calls.push([url,options.method||'GET']);let data={};if(url.endsWith('/auth/v1/user'))data={id:user,email:'owner@example.com'};
+ else if(url.includes('/rest/v1/cp_portal_orgs'))data=[{id:org}];
+ else if(url.includes('/contents/work-suite.css')&&(options.method||'GET')==='GET')data={sha,encoding:'base64',content:Buffer.from('body{color:#123456}').toString('base64')};
+ else if(url.includes('/git/ref/heads/main'))data={object:{sha:'b'.repeat(40)}};
+ else if(url.includes('/pulls'))data={number:12,html_url:'https://github.com/nexoravisionpro/app-electron/pull/12'};
+ return {ok:true,text:async()=>JSON.stringify(data)}};
+(async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;try{
+ let r=await fetchNative(base+'/source?org='+org+'&path=work-suite.css');assert.equal(r.status,401);
+ r=await fetchNative(base+'/source?org='+org+'&path=work-suite.css',{headers:{authorization:'Bearer token'}});assert.equal(r.status,200);const source=await r.json();assert.equal(source.sha,sha);
+ r=await fetchNative(base+'/proposals',{method:'POST',headers:{authorization:'Bearer token','content-type':'application/json'},body:JSON.stringify({org,path:'work-suite.css',sha:'f'.repeat(40),content:'body{color:#abcdef}',reason:'Revisar contraste visual'})});assert.equal(r.status,409);assert(!calls.some(([u])=>u.includes('/git/refs')));
+ r=await fetchNative(base+'/proposals',{method:'POST',headers:{authorization:'Bearer token','content-type':'application/json'},body:JSON.stringify({org,path:'work-suite.css',sha,content:'body{color:#abcdef}',reason:'Revisar contraste visual'})});assert.equal(r.status,201);assert.match((await r.json()).url,/\/pull\/12$/);assert(calls.some(([u,m])=>u.includes('/git/refs')&&m==='POST'));
+ console.log('CODE_PROPOSAL_OK');
+ }finally{server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+const fetchNative=(...args)=>nativeFetch(...args);
