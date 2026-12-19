@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/build-installers.yml', 'scripts/check-navigation.cjs', 'insights.js', 'package.json', 'decision-*.js', 'decision.css', 'advanced-*.js', 'advanced.css', 'work-suite*.js', 'work-suite.css', 'migrations/work_suite_18.sql']
+    paths: ['.github/workflows/build-installers.yml', 'scripts/check-navigation.cjs', 'insights.js', 'package.json', 'decision-*.js', 'decision.css', 'advanced-*.js', 'advanced.css', 'work-suite*.js', 'work-suite.css', 'migrations/work_suite_18.sql', 'inventory-suite*.js', 'inventory-suite.css', 'migrations/inventory_suite_seven.sql']
 
 permissions:
   contents: write
