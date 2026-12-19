@@ -26,3 +26,20 @@ jobs:
         run: |
           node tests/advanced-workspaces.cjs
           node tests/management-navigation-dom.cjs
+  packaged-smoke:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci --no-audit --no-fund
+      - run: npx electron-builder --mac dmg --arm64 --publish never
+      - run: node scripts/verify-installer.cjs
+      - run: npx electron scripts/smoke-electron.cjs
