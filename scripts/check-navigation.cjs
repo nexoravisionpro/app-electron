@@ -91,7 +91,7 @@ async function checkNavigation(win,out){
  await check('crm',`document.querySelector('[data-work-kind=prospectos]').click();`,'crm-prospectos.png');
  await new Promise(resolve=>setTimeout(resolve,200));
  assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Prospecto de prueba')`),'Prospectos debe mostrar registros reales de la cuenta');
- assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===18`),'Los 18 módulos deben estar visibles para el dueño');
+ assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===22`),'Los 22 módulos deben estar visibles para el dueño');
  await win.webContents.executeJavaScript(`document.querySelector('#view-gestion [data-advanced-open]').click()`);
  await new Promise(resolve=>setTimeout(resolve,350));
  const advancedGestion=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-gestion .cp-advanced-panel').hidden,status:document.querySelector('#view-gestion [data-advanced-status]').textContent,table:document.querySelector('#view-gestion [data-advanced-table]').textContent,csv:document.querySelector('#view-gestion [data-advanced-csv]').disabled})`);
