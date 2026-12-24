@@ -20,17 +20,19 @@ jobs:
         with:
           script: |
             const verifiedRunId = 50510640530;
+            const releaseId = 489243706;
             const pendingRunId = 51669253668;
             const version = '1.0.3-crm.12';
             const tag = `corepoint-${version}-build-${verifiedRunId}`;
             const {data:checked} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: verifiedRunId});
             if (checked.conclusion !== 'success' || checked.head_sha !== '3e5713453076aa8f9f9f36d55d91727da4281e81')
               throw Error('La compilación anterior no coincide con la fuente validada.');
-            const {data:releases} = await github.rest.repos.listReleases({...context.repo, per_page: 100});
-            const release = releases.find(item => item.tag_name === tag);
-            if (!release) throw Error('No se encontró el borrador de la compilación revisada. Borradores disponibles: ' +
-              releases.filter(item => item.draft).map(item => `${item.id}: ${item.tag_name}`).join(', '));
-            const releaseId = release.id;
+            const {data:release} = await github.rest.repos.getRelease({...context.repo, release_id: releaseId});
+            // GitHub asignó al borrador una etiqueta interna untagged-... antes de publicarlo.
+            if (!release.draft || !release.tag_name.startsWith('untagged-') ||
+                !release.name.includes(version) || release.target_commitish !== checked.head_sha)
+              throw Error('El borrador no coincide con la compilación revisada: ' +
+                JSON.stringify({id:release.id,tag:release.tag_name,name:release.name,target:release.target_commitish}));
             const {data:assets} = await github.rest.repos.listReleaseAssets({...context.repo, release_id: releaseId, per_page: 100});
             const required = [
               `CorePoint-${version}-win-x64.exe`,
@@ -75,5 +77,5 @@ jobs:
               `Verificación: ${checked.html_url}`,
             ].join('\n');
             await github.rest.repos.updateRelease({...context.repo, release_id: releaseId,
-              draft: false, prerelease: true, body});
+              tag_name: tag, target_commitish: checked.head_sha, draft: false, prerelease: true, body});
             await core.summary.addLink('Descargar Core Point',release.html_url).write();
