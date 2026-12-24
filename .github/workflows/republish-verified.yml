@@ -1,0 +1,77 @@
+name: Publish verified Core Point installers
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/republish-verified.yml']
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  republish:
+    if: contains(github.event.head_commit.message, '[republish-verified]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Publish only the previously verified installers
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const verifiedRunId = 50510640530;
+            const releaseId = 489243706;
+            const pendingRunId = 51669253668;
+            const version = '1.0.3-crm.12';
+            const tag = `corepoint-${version}-build-${verifiedRunId}`;
+            const {data:checked} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: verifiedRunId});
+            if (checked.conclusion !== 'success' || checked.head_sha !== '3e5713453076aa8f9f9f36d55d91727da4281e81')
+              throw Error('La compilación anterior no coincide con la fuente validada.');
+            const {data:release} = await github.rest.repos.getRelease({...context.repo, release_id: releaseId});
+            if (release.tag_name !== tag) throw Error('El borrador no coincide con la compilación revisada.');
+            const {data:assets} = await github.rest.repos.listReleaseAssets({...context.repo, release_id: releaseId, per_page: 100});
+            const required = [
+              `CorePoint-${version}-win-x64.exe`,
+              `CorePoint-${version}-mac-x64.dmg`,
+              `CorePoint-${version}-mac-arm64.dmg`,
+            ];
+            if (!required.every(name => assets.filter(a => a.name === name && a.size > 1000000).length === 1 &&
+              assets.some(a => a.name === name + '.sha256')))
+              throw Error('Falta un instalador validado o su suma SHA-256. No se publica.');
+            let {data:pending} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: pendingRunId});
+            if (pending.status !== 'completed') {
+              await github.rest.actions.cancelWorkflowRun({...context.repo, run_id: pendingRunId});
+              for (let attempt = 0; attempt < 30; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                ({data:pending} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: pendingRunId}));
+                if (pending.status === 'completed') break;
+              }
+              if (pending.status !== 'completed') throw Error('No se confirmó la cancelación de la compilación duplicada.');
+            }
+            let other = null;
+            try {
+              ({data:other} = await github.rest.repos.getReleaseByTag({...context.repo,
+                tag: `corepoint-${version}-build-${pendingRunId}`}));
+            } catch (error) { if (error.status !== 404) throw error; }
+            if (other && !other.draft) {
+              core.notice('La compilación más reciente ya está publicada; se conserva el borrador anterior.');
+              await core.summary.addLink('Core Point publicado',other.html_url).write();
+              return;
+            }
+            if (!release.draft) {
+              await core.summary.addLink('Core Point ya publicado',release.html_url).write();
+              return;
+            }
+            const body = [
+              'Core Point 1.0.3-crm.12 — versión pública de prueba.',
+              'Compilación verificada en Windows x64, Mac Intel y Mac con chip Apple: paquete, arranque, PDF, navegación y sumas SHA-256.',
+              'Mac: hdiutil verify y codesign --verify --deep --strict pasaron. Firma local ad hoc; sin certificado Developer ID ni notarización.',
+              'Mac puede requerir autorización manual en Configuración del Sistema > Privacidad y seguridad > Abrir de todas formas. Si macOS dice que está dañado, no fuerces la apertura: reporta el problema.',
+              'Es una versión de prueba; no activa actualización estable. Falta validación comercial en dispositivos de clientes.',
+              '', ...required.map(name => `- ${name}`),
+              '', `Fuente: ${checked.head_sha}`,
+              `Verificación: ${checked.html_url}`,
+            ].join('\n');
+            await github.rest.repos.updateRelease({...context.repo, release_id: releaseId,
+              draft: false, prerelease: true, body});
+            await core.summary.addLink('Descargar Core Point',release.html_url).write();
