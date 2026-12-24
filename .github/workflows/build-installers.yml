@@ -143,23 +143,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/github-script@v7
         env:
           RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
           BUILD_RESULT: ${{ needs.build.result }}
         with:
           script: |
+            const fs = require('fs');
+            const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
             const release_id = Number(process.env.RELEASE_ID);
             const {data: assets} = await github.rest.repos.listReleaseAssets({...context.repo, release_id, per_page: 100});
             const installers = assets.filter(asset => /\.(exe|dmg)$/.test(asset.name));
-            const complete = process.env.BUILD_RESULT === 'success' && installers.length === 3;
+            const required = [
+              `CorePoint-${version}-win-x64.exe`,
+              `CorePoint-${version}-mac-x64.dmg`,
+              `CorePoint-${version}-mac-arm64.dmg`,
+            ];
+            const complete = process.env.BUILD_RESULT === 'success' && installers.length === required.length &&
+              required.every(name => assets.filter(asset => asset.name === name && asset.size > 1000000).length === 1 &&
+                assets.some(asset => asset.name === name + '.sha256'));
+            // La publicación es puntual: futuros cambios mantienen sus instaladores como borrador.
+            const publish = complete && context.eventName === 'push' &&
+              /\[publish-corepoint-review\]/.test(context.payload.head_commit?.message || '');
             const body = [
               complete ? 'Los tres instaladores pasaron contenido, arranque, PDF y navegación visible con datos de prueba.' : 'Compilación incompleta. Revisar los trabajos antes de utilizar los archivos disponibles.',
               '', `Fuente: ${context.sha}`, '',
               'Windows x64, Mac Intel x64 y Mac Apple Silicon arm64. Se adjuntan sumas SHA-256 y reportes de arranque y navegación.',
-              'Sin certificado de editor ni notarización Apple. Mac tiene firma local ad hoc y puede requerir autorización del usuario.',
-              'Versión de revisión: queda pendiente la validación comercial completa en los dispositivos del negocio. No se publica como versión estable ni se activa autoactualización.',
+              'Mac: imagen de disco verificada y aplicación firmada localmente (ad hoc) con validación codesign --verify --deep --strict. Sin certificado Developer ID ni notarización.',
+              'Al instalar en Mac, usa la opción de Privacidad y seguridad > Abrir de todas formas si macOS la ofrece. Si aparece que la app está dañada, no fuerces la apertura: reporta el error.',
+              'Versión pública de prueba: queda pendiente la validación comercial completa en los dispositivos del negocio. No es una actualización estable.',
               '', ...installers.map(asset => `- ${asset.name} (${asset.size} bytes)`),
               '', `Compilación: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             ].join('\n');
-            await github.rest.repos.updateRelease({...context.repo, release_id, draft: true, prerelease: true, body});
+            await github.rest.repos.updateRelease({...context.repo, release_id, draft: !publish, prerelease: true, body});
+            if (!complete) core.setFailed('Los instaladores no superaron las verificaciones; la publicación permanece en borrador.');
+            else if (publish) await core.summary.addLink('Descargar Core Point (versión pública de prueba)',
+              `https://github.com/${context.repo.owner}/${context.repo.repo}/releases/tag/corepoint-${version}-build-${context.runId}`).write();
