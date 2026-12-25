@@ -26,9 +26,10 @@ jobs:
                 run.head_branch !== 'main' || run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) {
               throw Error('La compilación solicitada no aprobó todas las verificaciones en main.');
             }
-            const tag = `corepoint-${version}-build-${run.id}`;
-            const {data: release} = await github.rest.repos.getReleaseByTag({...context.repo, tag});
-            if (!release.draft || release.target_commitish !== run.head_sha) throw Error('El borrador no corresponde a la compilación aprobada.');
+            const {data: release} = await github.rest.repos.getRelease({...context.repo, release_id: request.release_id});
+            if (!release.draft || release.target_commitish !== run.head_sha ||
+                release.name !== `CorePoint ${version} - instaladores de revisión` ||
+                !release.body.includes(`Compilación: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${run.id}`)) throw Error('El borrador no corresponde a la compilación aprobada.');
             const {data: assets} = await github.rest.repos.listReleaseAssets({...context.repo, release_id: release.id, per_page: 100});
             const required = [
               `CorePoint-${version}-win-x64.exe`,
