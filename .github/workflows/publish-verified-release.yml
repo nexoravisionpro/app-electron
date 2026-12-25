@@ -46,5 +46,7 @@ jobs:
                   !assets.some(a => a.name === 'navegacion-' + platform + '.json'))
                 throw Error('Falta evidencia de arranque y navegación: ' + platform);
             }
-            await github.rest.repos.updateRelease({...context.repo, release_id: release.id, draft: false, prerelease: true});
-            await core.summary.addLink('Core Point verificado · descarga pública', release.html_url).write();
+            const tag = `corepoint-${version}-build-${run.id}`;
+            const {data: published} = await github.rest.repos.updateRelease({...context.repo, release_id: release.id, tag_name: tag,
+              target_commitish: run.head_sha, draft: false, prerelease: true});
+            await core.summary.addLink('Core Point verificado · descarga pública', published.html_url).write();
