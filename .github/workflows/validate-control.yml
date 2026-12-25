@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate packaged source
-        run: node scripts/check-package.cjs
+        run: npm run check:source
       - name: Test server and inventory model
         run: |
           node portal-code-service/test.cjs

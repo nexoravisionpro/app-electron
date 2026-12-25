@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const model=require('../advanced-engine.js'),today='2026-12-17';
 const datasets={
- products:[{id:1,nombre:'Uno',precio:100},{id:2,nombre:'Dos',precio:60}],
+ products:[{id:1,nombre:'Uno',precio:100},{id:2,nombre:'Dos',precio:60},{id:3,nombre:'Tres',precio:20}],
  stock:[{id:1,producto_id:1,almacen_id:'w1',cantidad:2},{id:2,producto_id:2,almacen_id:'w1',cantidad:20}],
  warehouses:[{id:'w1',nombre:'Central',activo:true}],stockConfig:[{id:1,producto_id:1,stock_minimo:5,stock_maximo:10,punto_reorden:6,stock_seguridad:2},{id:2,producto_id:2,stock_minimo:2,stock_maximo:10,punto_reorden:3,stock_seguridad:1}],
  sales:[{id:'s1',created_at:today+'T10:00:00Z',customer_name:'Ana',total:160,refunded_total:0,status:'completed',ticket_status:'pending',payment_method:'Efectivo'}],
@@ -25,9 +25,9 @@ const datasets={
  cases:[{id:'ca1',subject:'Entrega',customer:'Ana',priority:'alta',status:'abierto',owner_name:'Luis',due_on:'2026-12-16'}],
  messages:[{id:'m1',case_id:'ca1',channel:'correo',direction:'saliente',recipient:'ana@example.com',state:'preparado',created_at:today}]
 };
-assert.equal(Object.keys(model.definitions).length,11);
+assert.equal(Object.keys(model.definitions).length,15);
 const modes=Object.entries(model.definitions).flatMap(([view,d])=>Object.keys(d.modes).map(mode=>[view,mode]));
-assert.equal(modes.length,33);
+assert.equal(modes.length,45);
 for(const [view,mode] of modes){
  const report=model.compute(view,mode,datasets,{today,days:7});
  assert(report.headers.length>=3,view+'/'+mode);assert(report.rows.length>=1,view+'/'+mode);
@@ -49,16 +49,21 @@ w.sb={from:table=>new Query(table)};
 for(const file of ['advanced-engine.js','advanced-workspaces.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx,{filename:file});
 const el=id=>w.document.getElementById(id),tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
- assert.equal(w.document.querySelectorAll('[data-advanced-open]').length,11);
+ assert.equal(w.document.querySelectorAll('[data-advanced-open]').length,15);
  assert.equal(w.document.querySelector('#view-operacion [data-advanced-open]'),null);
  el('view-inventario').querySelector('[data-advanced-open]').click();await tick();await tick();
  const panel=el('view-inventario').querySelector('.cp-advanced-panel');
  assert.equal(panel.hidden,false);assert(panel.textContent.includes('Central'));
  panel.querySelector('[data-advanced-search]').value='Uno';panel.querySelector('[data-advanced-search]').dispatchEvent(new w.Event('input'));
  assert(panel.querySelector('[data-advanced-count]').textContent.includes('1 coincidencias'));
+ const group=panel.querySelector('[data-advanced-group]');group.value='4';group.dispatchEvent(new w.Event('change'));assert(panel.querySelector('[data-advanced-group-result]').textContent.includes('grupos'));
+ const box=panel.querySelector('[data-advanced-column="1"]');box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(panel.querySelectorAll('th').length,5);
+ w.prompt=()=> 'Consulta QA';panel.querySelector('[data-advanced-save]').click();assert.equal(panel.querySelector('[data-advanced-preset]').value,'Consulta QA');panel.querySelector('[data-advanced-search]').value='';panel.querySelector('[data-advanced-preset]').dispatchEvent(new w.Event('change'));await tick();await tick();assert.equal(panel.querySelector('[data-advanced-search]').value,'Uno');
+ let copied='';Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}},configurable:true});panel.querySelector('[data-advanced-copy]').click();await tick();assert(copied.includes('Uno'));
+ const sent=[];w.prompt=()=> 'qa@example.com';w.open=url=>sent.push(url);panel.querySelector('[data-advanced-email]').click();assert(sent[0].startsWith('mailto:'));
  panel.querySelector('[data-advanced-sort="2"]').click();panel.querySelector('[data-advanced-action]').click();assert.deepEqual(opened,[1]);
  panel.querySelector('[data-advanced-csv]').click();assert.equal(downloads.length,1);
  panel.querySelector('[data-advanced-pdf]').click();await tick();assert.equal(pdfs[0].rows.length,1);
  w._currentUserId='other';w.cpResetCommercialEditors();assert(panel.hidden&&panel.querySelector('[data-advanced-table]').textContent==='');
- console.log('ADVANCED_OK: 33 vistas en 11 módulos, filtros, acciones, exportación y cambio de sesión');dom.window.close();
+ console.log('ADVANCED_OK: 45 vistas en 15 módulos, filtros, acciones, exportación y cambio de sesión');dom.window.close();
 })().catch(error=>{console.error(error);dom.window.close();process.exit(1)});

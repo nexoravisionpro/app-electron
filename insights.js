@@ -82,7 +82,7 @@
 (()=>{
  const css=document.createElement('link');css.rel='stylesheet';css.href='work-suite.css';document.head.append(css);
  const config=document.createElement('script');config.src='work-suite-config.js';
- config.onload=()=>{const ui=document.createElement('script');ui.src='work-suite.js';document.body.append(ui)};
+ config.onload=()=>{const domain=document.createElement('script');domain.src='work-suite-domain.js';domain.onload=()=>{const ui=document.createElement('script');ui.src='work-suite.js';document.body.append(ui)};document.body.append(domain)};
  document.body.append(config);
 })();
 

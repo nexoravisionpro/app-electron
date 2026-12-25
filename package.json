@@ -1,6 +1,6 @@
 {
   "name": "html-basico",
-  "version": "1.0.3-crm.12",
+  "version": "1.0.3-crm.13",
   "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -10,7 +10,7 @@
     "dist:zip": "electron-builder --mac zip",
     "dist:win": "electron-builder --win",
     "dist:review": "electron-builder --publish never",
-    "check:source": "node scripts/check-package.cjs && node tests/inventory-suite-model.cjs"
+    "check:source": "node scripts/check-package.cjs && node tests/inventory-suite-model.cjs && node tests/work-suite-expansion.cjs && node tests/advanced-coverage.cjs"
   },
   "keywords": [],
   "author": "Nexora Vision Pro",
@@ -79,6 +79,7 @@
       "advanced-workspaces.js",
       "advanced.css",
       "work-suite-config.js",
+      "work-suite-domain.js",
       "work-suite.js",
       "work-suite.css",
       "inventory-suite-model.js",
