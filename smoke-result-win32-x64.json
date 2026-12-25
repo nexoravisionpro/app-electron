@@ -1,0 +1,39 @@
+{
+  "exitCode": 1,
+  "error": "Falló el arranque del paquete",
+  "state": {
+    "telegram": true,
+    "crm": true,
+    "sessionReset": true,
+    "auth": true,
+    "login": true,
+    "calls": true,
+    "campaigns": true,
+    "unauthenticated": true,
+    "employeeDetails": true,
+    "quoteItems": true,
+    "appointmentCalendar": true,
+    "expensePayments": true,
+    "reportFilters": true,
+    "decisions": true,
+    "advanced": false,
+    "workSuite": false,
+    "inventorySeven": true,
+    "management": true,
+    "managementTabs": true,
+    "managementForms": true,
+    "managementRetry": true,
+    "pdfBridge": true
+  },
+  "diagnostics": {
+    "advancedModel": 15,
+    "advancedButtons": 15,
+    "workModels": 25,
+    "workButtons": 25,
+    "workView": true,
+    "inventoryTabs": 7,
+    "inventoryButtons": 7,
+    "inventoryPanel": true
+  },
+  "errors": []
+}
