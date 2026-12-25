@@ -1,0 +1,49 @@
+name: Publish verified CorePoint review
+on:
+  push:
+    branches: [main]
+    paths: [release-request.json]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate build and publish requested prerelease
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const request = JSON.parse(fs.readFileSync('release-request.json', 'utf8'));
+            const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+            if (request.version !== version || !Number.isSafeInteger(request.run_id)) throw Error('Solicitud inválida para la versión actual.');
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: request.run_id});
+            if (run.name !== 'CorePoint installers for review' || run.status !== 'completed' || run.conclusion !== 'success' ||
+                run.head_branch !== 'main' || run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) {
+              throw Error('La compilación solicitada no aprobó todas las verificaciones en main.');
+            }
+            const tag = `corepoint-${version}-build-${run.id}`;
+            const {data: release} = await github.rest.repos.getReleaseByTag({...context.repo, tag});
+            if (!release.draft || release.target_commitish !== run.head_sha) throw Error('El borrador no corresponde a la compilación aprobada.');
+            const {data: assets} = await github.rest.repos.listReleaseAssets({...context.repo, release_id: release.id, per_page: 100});
+            const required = [
+              `CorePoint-${version}-win-x64.exe`,
+              `CorePoint-${version}-mac-x64.dmg`,
+              `CorePoint-${version}-mac-arm64.dmg`
+            ];
+            for (const name of required) {
+              if (assets.filter(a => a.name === name && a.size > 1000000).length !== 1 ||
+                  assets.filter(a => a.name === name + '.sha256' && a.size > 64).length !== 1)
+                throw Error('Falta un instalador validado o su SHA-256: ' + name);
+            }
+            for (const platform of ['win32-x64', 'darwin-x64', 'darwin-arm64']) {
+              if (!assets.some(a => a.name === 'arranque-' + platform + '.json') ||
+                  !assets.some(a => a.name === 'navegacion-' + platform + '.json'))
+                throw Error('Falta evidencia de arranque y navegación: ' + platform);
+            }
+            await github.rest.repos.updateRelease({...context.repo, release_id: release.id, draft: false, prerelease: true});
+            await core.summary.addLink('Core Point verificado · descarga pública', release.html_url).write();
