@@ -1,5 +1,5 @@
 'use strict';
-const {JSDOM}=require('jsdom');
+let JSDOM;try{({JSDOM}=require('jsdom'))}catch(_){({JSDOM}=require(process.env.JSDOM_PATH||'/tmp/cp-ops-tests/node_modules/jsdom'))}
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const dom=new JSDOM(`<!doctype html><html><body>
 <div id="login-overlay" class="hidden"><input id="login-email"><input id="login-password"><button id="login-btn">Entrar</button></div>
