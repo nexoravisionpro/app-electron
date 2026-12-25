@@ -95,7 +95,7 @@ jobs:
       - name: Start packaged source in native Electron
         run: npx electron scripts/smoke-electron.cjs
       - name: Attach verified files to draft
-        if: always()
+        if: success()
         uses: actions/github-script@v7
         env:
           RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
@@ -107,16 +107,17 @@ jobs:
             const path = require('path');
             if (!fs.existsSync('dist')) { core.notice('No hay archivos de compilación para adjuntar.'); return; }
             const release_id = Number(process.env.RELEASE_ID);
-            const {data: current} = await github.rest.repos.listReleaseAssets({...context.repo, release_id, per_page: 100});
+            const retry = async fn => { let error; for (let attempt=0; attempt<4; attempt++) { try { return await fn(); } catch (e) { error=e; if (!(e.status>=500 || e.code==='ETIMEDOUT' || e.code==='ECONNRESET') || attempt===3) throw e; await new Promise(r=>setTimeout(r,1500*2**attempt)); } } throw error; };
+            const {data: current} = await retry(()=>github.rest.repos.listReleaseAssets({...context.repo, release_id, per_page: 100}));
             const files = fs.readdirSync('dist').filter(name => /\.(exe|dmg|sha256|json)$/.test(name) && !name.includes('builder-'));
             for (const name of files) {
               const old = current.find(asset => asset.name === name);
               if (old) await github.rest.repos.deleteReleaseAsset({...context.repo, asset_id: old.id});
-              await github.rest.repos.uploadReleaseAsset({
+              await retry(()=>github.rest.repos.uploadReleaseAsset({
                 ...context.repo, release_id, name,
                 data: fs.readFileSync(path.join('dist', name)),
                 headers: {'content-type': 'application/octet-stream'},
-              });
+              }));
             }
             // Capturas de la aplicación real con datos de prueba. Rama separada del producto.
             const qaBranch = `qa-ui-${context.runId}-${process.env.QA_PLATFORM}-${process.env.QA_ARCH}`;
