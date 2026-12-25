@@ -82,8 +82,8 @@ async function checkNavigation(win,out){
  assert(await win.webContents.executeJavaScript(`(()=>{cerrarModalCot();return !document.getElementById('modal-cot-overlay').classList.contains('open')})()`),'El botón de cerrar cotización debe despejar la pantalla');
  await check('gestion',`document.getElementById('sb-gestion').click();`);
  const advancedCount=await win.webContents.executeJavaScript(`({modules:document.querySelectorAll('[data-advanced-open]').length,options:Object.values(window.CPAdvanced?.definitions||{}).reduce((n,d)=>n+Object.keys(d.modes).length,0),home:!!document.querySelector('#view-operacion [data-advanced-open]')})`);
- assert.equal(advancedCount.modules,11,'Las opciones avanzadas deben aparecer en 11 módulos');
- assert.equal(advancedCount.options,33,'Deben estar disponibles 33 herramientas contextuales');
+ assert.equal(advancedCount.modules,15,'Las opciones avanzadas deben aparecer en 15 módulos');
+ assert.equal(advancedCount.options,45,'Deben estar disponibles 45 herramientas contextuales');
  assert.equal(advancedCount.home,false,'La pantalla inicial debe conservarse sin opciones nuevas');
  await check('work-suite',`document.querySelector('[data-work-kind=proyectos]').click();`,'trabajo-empresarial.png');
  await new Promise(resolve=>setTimeout(resolve,200));
@@ -91,7 +91,11 @@ async function checkNavigation(win,out){
  await check('crm',`document.querySelector('[data-work-kind=prospectos]').click();`,'crm-prospectos.png');
  await new Promise(resolve=>setTimeout(resolve,200));
  assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Prospecto de prueba')`),'Prospectos debe mostrar registros reales de la cuenta');
- assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===22`),'Los 22 módulos deben estar visibles para el dueño');
+ assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===25`),'Los 25 módulos deben estar visibles para el dueño');
+ for(const kind of ['contratos','auditorias','capacitaciones']){
+  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-kind=${kind}]').click();document.querySelector('[data-work-action=new]').click();const count=document.querySelectorAll('#cp-work-form-fields [name]').length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count}})()`);
+  assert(checks.title&&checks.count===14,kind+' debe abrir seis campos propios y ocho generales');
+ }
  await win.webContents.executeJavaScript(`document.querySelector('#view-gestion [data-advanced-open]').click()`);
  await new Promise(resolve=>setTimeout(resolve,350));
  const advancedGestion=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-gestion .cp-advanced-panel').hidden,status:document.querySelector('#view-gestion [data-advanced-status]').textContent,table:document.querySelector('#view-gestion [data-advanced-table]').textContent,csv:document.querySelector('#view-gestion [data-advanced-csv]').disabled})`);

@@ -16,7 +16,11 @@
   gastos:{permission:'expenses',modes:{pendientes:['Gastos pendientes',['expenses']],categorias:['Gastos por categoría',['expenses']],proveedores:['Gastos por proveedor',['expenses']]}},
   gestion:{permission:'inventory',modes:{recepciones:['Recepciones pendientes',['purchases']],proveedores:['Fichas de proveedor incompletas',['suppliers']],ordenes:['Órdenes por estado',['purchases']]}},
   planning:{permission:'inventory',modes:{materiales:['Materiales faltantes',['plans','recipes','stock','products']],mantenimiento:['Mantenimiento pendiente',['assets']],conteos:['Diferencias de conteo',['counts','products']]}},
-  atencion:{permission:'customers',modes:{plazos:['Casos por fecha objetivo',['cases']],mensajes:['Mensajes sin confirmar',['messages','cases']],canales:['Actividad por canal',['messages']]}}
+  atencion:{permission:'customers',modes:{plazos:['Casos por fecha objetivo',['cases']],mensajes:['Mensajes sin confirmar',['messages','cases']],canales:['Actividad por canal',['messages']]}},
+  dashboard:{permission:'reports',modes:{ventas_recientes:['Ventas recientes',['sales']],clientes:['Ventas por cliente',['sales']],cobros:['Cobros por método',['sales']]}},
+  inteligencia:{permission:'reports',modes:{agotados:['Productos agotados',['products','stock']],propuestas:['Cotizaciones pendientes vencidas',['quotes']],servicio:['Casos vencidos',['cases']]}},
+  config:{permission:'settings',modes:{stock:['Productos sin reglas de stock',['products','stock','stockConfig']],proveedores:['Proveedores sin contacto',['suppliers']],personal:['Personal sin correo de expediente',['employees']]}},
+  reportes:{permission:'reports',modes:{diarias:['Ventas por día',['sales']],egresos:['Gastos por categoría',['expenses']],casos:['Casos por prioridad',['cases']]}}
  };
  const sources={
   products:['productos','id,nombre,precio'],stock:['producto_existencias','id,producto_id,almacen_id,cantidad'],
@@ -108,6 +112,29 @@
    if(mode==='plazos'){headers=['Asunto','Cliente','Prioridad','Responsable','Objetivo','Estado'];for(const c of list('cases').filter(c=>c.status!=='resuelto'&&c.due_on&&days(date(c.due_on),today)<=threshold))add([c.subject,c.customer,c.priority,c.owner_name,date(c.due_on),date(c.due_on)<today?'Vencido':'Próximo'],{kind:'case',id:c.id});}
    if(mode==='mensajes'){headers=['Caso','Canal','Destinatario','Fecha','Estado'];for(const m of list('messages').filter(m=>m.state==='preparado'))add([cases.get(String(m.case_id))?.subject||m.case_id,m.channel,m.recipient,date(m.created_at),m.state],{kind:'case',id:m.case_id});note='Preparado significa que el operador aún debe confirmar el envío.';}
    if(mode==='canales'){headers=['Canal','Entrantes','Salientes','Notas','Pendientes'];for(const [channel,a] of aggregate(list('messages'),m=>m.channel||'Sin canal',()=>({in:0,out:0,notes:0,pending:0}),(a,m)=>({in:a.in+(m.direction==='entrante'?1:0),out:a.out+(m.direction==='saliente'?1:0),notes:a.notes+(m.direction==='nota'?1:0),pending:a.pending+(m.state==='preparado'?1:0)})))add([channel,a.in,a.out,a.notes,a.pending],{kind:'service'});}
+  }
+  if(view==='dashboard'){
+   const valid=list('sales').filter(s=>['completed','partially_refunded'].includes(s.status));
+   if(mode==='ventas_recientes'){headers=['Fecha','Cliente','Venta neta MXN','Método'];for(const s of valid.filter(s=>days(today,date(s.created_at))>=0&&days(today,date(s.created_at))<=threshold))add([date(s.created_at),s.customer_name,money(num(s.total)-num(s.refunded_total)),s.payment_method||'Sin método'],{kind:'history'});}
+   if(mode==='clientes'){headers=['Cliente','Tickets','Venta neta MXN'];for(const [client,a] of aggregate(valid,s=>s.customer_name||'Sin cliente',()=>({n:0,total:0}),(a,s)=>({n:a.n+1,total:a.total+num(s.total)-num(s.refunded_total)})))add([client,a.n,money(a.total)],{kind:'history'});}
+   if(mode==='cobros'){headers=['Método','Tickets','Venta neta MXN'];for(const [method,a] of aggregate(valid,s=>s.payment_method||'Sin método',()=>({n:0,total:0}),(a,s)=>({n:a.n+1,total:a.total+num(s.total)-num(s.refunded_total)})))add([method,a.n,money(a.total)],{kind:'history'});}
+  }
+  if(view==='inteligencia'){
+   if(mode==='agotados'){headers=['Producto','Existencia','Estado'];for(const p of list('products').filter(p=>(stock.get(String(p.id))||0)<=0))add([pName(p.id),stock.get(String(p.id))||0,'Agotado'],{kind:'product',id:p.id});}
+   if(mode==='propuestas'){headers=['Cliente','Concepto','Vigencia','Importe MXN'];for(const q of list('quotes').filter(q=>q.estado==='pendiente'&&date(q.validez)<today))add([q.cliente,q.concepto,date(q.validez),money(q.monto)],{kind:'quote',id:q.id});}
+   if(mode==='servicio'){headers=['Asunto','Cliente','Responsable','Objetivo'];for(const c of list('cases').filter(c=>c.status!=='resuelto'&&c.due_on&&date(c.due_on)<today))add([c.subject,c.customer,c.owner_name,date(c.due_on)],{kind:'case',id:c.id});}
+  }
+  if(view==='config'){
+   if(mode==='stock'){headers=['Producto','Existencia','Configuración'];for(const p of list('products').filter(p=>!config.has(String(p.id))))add([pName(p.id),stock.get(String(p.id))||0,'Sin mínimo configurado'],{kind:'product',id:p.id});}
+   if(mode==='proveedores'){headers=['Proveedor','Contacto','Teléfono','Correo'];for(const s of list('suppliers').filter(s=>s.active&&(!s.contact||!s.phone||!s.email)))add([s.name,s.contact||'—',s.phone||'—',s.email||'—'],{kind:'management',page:'suppliers'});}
+   if(mode==='personal'){headers=['Empleado','Puesto','Correo','Estado'];for(const e of list('employees').filter(e=>!e.details?.email))add([e.nombre,e.rol,'Sin correo',e.status||'activo'],{kind:'employee',id:e.id});}
+   note='Revisión de datos para completar manualmente. No modifica registros.';
+  }
+  if(view==='reportes'){
+   const valid=list('sales').filter(s=>['completed','partially_refunded'].includes(s.status));
+   if(mode==='diarias'){headers=['Día','Tickets','Venta neta MXN'];for(const [d,a] of aggregate(valid,s=>date(s.created_at),()=>({n:0,total:0}),(a,s)=>({n:a.n+1,total:a.total+num(s.total)-num(s.refunded_total)})))add([d,a.n,money(a.total)],{kind:'history'});}
+   if(mode==='egresos'){headers=['Categoría','Gastos','Total MXN'];for(const [category,a] of aggregate(list('expenses'),e=>e.categoria||'Sin categoría',()=>({n:0,total:0}),(a,e)=>({n:a.n+1,total:a.total+num(e.monto)})))add([category,a.n,money(a.total)],{kind:'expenses'});}
+   if(mode==='casos'){headers=['Prioridad','Casos','Abiertos'];for(const [priority,a] of aggregate(list('cases'),c=>c.priority||'Sin prioridad',()=>({n:0,open:0}),(a,c)=>({n:a.n+1,open:a.open+(c.status!=='resuelto'?1:0)})))add([priority,a.n,a.open],{kind:'service'});}
   }
   return {view,mode,title:definitions[view].modes[mode][0],headers,rows,note,total:rows.length};
  }
