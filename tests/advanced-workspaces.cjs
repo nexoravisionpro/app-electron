@@ -56,6 +56,11 @@ const el=id=>w.document.getElementById(id),tick=()=>new Promise(r=>setImmediate(
  assert.equal(panel.hidden,false);assert(panel.textContent.includes('Central'));
  panel.querySelector('[data-advanced-search]').value='Uno';panel.querySelector('[data-advanced-search]').dispatchEvent(new w.Event('input'));
  assert(panel.querySelector('[data-advanced-count]').textContent.includes('1 coincidencias'));
+ const group=panel.querySelector('[data-advanced-group]');group.value='4';group.dispatchEvent(new w.Event('change'));assert(panel.querySelector('[data-advanced-group-result]').textContent.includes('grupos'));
+ const box=panel.querySelector('[data-advanced-column="1"]');box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(panel.querySelectorAll('th').length,5);
+ w.prompt=()=> 'Consulta QA';panel.querySelector('[data-advanced-save]').click();assert.equal(panel.querySelector('[data-advanced-preset]').value,'Consulta QA');panel.querySelector('[data-advanced-search]').value='';panel.querySelector('[data-advanced-preset]').dispatchEvent(new w.Event('change'));await tick();await tick();assert.equal(panel.querySelector('[data-advanced-search]').value,'Uno');
+ let copied='';Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}},configurable:true});panel.querySelector('[data-advanced-copy]').click();await tick();assert(copied.includes('Uno'));
+ const sent=[];w.prompt=()=> 'qa@example.com';w.open=url=>sent.push(url);panel.querySelector('[data-advanced-email]').click();assert(sent[0].startsWith('mailto:'));
  panel.querySelector('[data-advanced-sort="2"]').click();panel.querySelector('[data-advanced-action]').click();assert.deepEqual(opened,[1]);
  panel.querySelector('[data-advanced-csv]').click();assert.equal(downloads.length,1);
  panel.querySelector('[data-advanced-pdf]').click();await tick();assert.equal(pdfs[0].rows.length,1);
