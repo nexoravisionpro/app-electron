@@ -41,6 +41,11 @@ async function checkNavigation(win,out){
   return true;
  })()`);
  win.setSize(1440,1000);win.showInactive();
+ phase='ingreso de operador';
+ const denied=await win.webContents.executeJavaScript(`(()=>{_cfgCargada=true;window._PIN_ADMIN='9876';window.cpOpenOperatorModal(true);document.getElementById('cp-operator-select').value='owner';window.cpPrepareOperatorLogin();document.getElementById('cp-operator-pin').value='1234';document.getElementById('cp-operator-submit').click();return {open:document.getElementById('cp-operator-overlay').classList.contains('open'),message:document.getElementById('cp-operator-help').textContent,state:document.getElementById('cp-operator-help').dataset.state,button:document.getElementById('cp-operator-submit').disabled}})()`);
+ assert(denied.open&&denied.message.includes('PIN incorrecto')&&denied.state==='error'&&!denied.button,'Un PIN incorrecto debe mostrar error visible y permitir otro intento');
+ const admitted=await win.webContents.executeJavaScript(`(()=>{document.getElementById('cp-operator-pin').value='9876';document.getElementById('cp-operator-submit').click();return {open:document.getElementById('cp-operator-overlay').classList.contains('open'),required:window._cpOperatorRequired,actor:window.cpEnterpriseStatus().actor.id,writes:window.__qaWriteAttempts}})()`);
+ assert(!admitted.open&&!admitted.required&&admitted.actor==='owner'&&admitted.writes===0,'El PIN válido debe cerrar el acceso y abrir la sesión sin escrituras remotas');
  const checks=[];
  async function check(name,activate,screenshot){
   phase='vista '+name+' / '+activate.slice(0,90);

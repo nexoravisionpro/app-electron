@@ -844,7 +844,7 @@ canvas.chart-canvas { width: 100% !important; }
 .mov-qty.edicion { color: #7C3AED; }
 
 /* ── TOAST ── */
-.toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 2rem); }
+.toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 25050; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 2rem); }
 .toast { display: flex; align-items: center; gap: 10px; background: var(--text-primary); color: white; padding: 11px 14px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; max-width: 320px; transform: translateY(8px); opacity: 0; animation: toastIn 0.25s ease forwards, toastOut 0.25s ease 3.5s forwards; box-shadow: 0 8px 24px rgba(0,0,0,0.2); word-break: break-word; }
 .toast.success { background: #15803D; }
 .toast.error { background: #B91C1C; }
@@ -2352,6 +2352,13 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
 .cp-operator-content :is(select,input) { width:100%; min-height:48px; padding:0 14px; background:#f6f8fc; border:1px solid #dbe2ee; border-radius:9px; color:#182338; font-size:14px; }
 .cp-operator-content :is(select,input):focus-visible { outline:2px solid #3467e7; outline-offset:2px; }
 .cp-operator-help { color:#718096; font-size:12px; line-height:1.5; margin:0 0 21px; min-height:18px; }
+.cp-operator-help[data-state="error"] { color:#b42318; font-weight:700; }
+.cp-operator-help[data-state="working"] { color:#244dbb; font-weight:700; }
+.cp-operator-recovery { margin:14px 0; padding:15px; background:#f6f8fc; border:1px solid #dbe2ee; border-radius:10px; }
+.cp-operator-recovery[hidden],#cp-operator-forgot[hidden] { display:none!important; }
+.cp-operator-recovery .field { margin-bottom:10px; }
+.cp-operator-recovery button { border:1px solid #244dbb; border-radius:8px; background:#244dbb; color:#fff; padding:10px 14px; cursor:pointer; font:700 12px var(--sans); }
+#cp-operator-forgot { display:block; margin:10px auto; border:0; background:transparent; color:#244dbb; font:700 12px var(--sans); cursor:pointer; text-decoration:underline; }
 .cp-operator-submit { width:100%; min-height:50px; border:0; border-radius:9px; padding:0 17px; background:#234fdb; color:white; font:700 14px var(--sans); cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
 .cp-operator-submit:hover { background:#183eb7; }
 .cp-operator-submit:disabled { opacity:.6; cursor:wait; }
@@ -5325,6 +5332,15 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
       <div class="field"><label for="cp-operator-pin">PIN DE ACCESO</label><input type="password" inputmode="numeric" id="cp-operator-pin" maxlength="6" placeholder="Ingresa tu PIN" autocomplete="off" onkeydown="if(event.key==='Enter')cpActivateOperator()"></div>
       <div class="cp-operator-help" id="cp-operator-help" role="status" aria-live="polite">Elige un perfil para continuar.</div>
       <button class="cp-operator-submit" id="cp-operator-submit" onclick="cpActivateOperator()">Entrar a Core Point <span aria-hidden="true">→</span></button>
+      <button type="button" id="cp-operator-forgot" onclick="cpToggleOwnerRecovery(true)" hidden>Olvidé mi PIN de propietario</button>
+      <div class="cp-operator-recovery" id="cp-operator-recovery" hidden>
+        <p>Verifica la contraseña de tu cuenta para definir un nuevo PIN de propietario.</p>
+        <div class="field"><label for="cp-recover-password">Contraseña de la cuenta</label><input type="password" id="cp-recover-password" autocomplete="current-password"></div>
+        <div class="field"><label for="cp-recover-pin">Nuevo PIN de 4 a 6 dígitos</label><input type="password" id="cp-recover-pin" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+        <div class="field"><label for="cp-recover-confirm">Confirmar nuevo PIN</label><input type="password" id="cp-recover-confirm" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+        <button type="button" id="cp-recover-submit" onclick="cpRecoverOwnerPin()">Verificar y cambiar PIN</button>
+        <button type="button" onclick="cpToggleOwnerRecovery(false)" style="background:transparent;color:#244dbb;margin-left:8px">Volver</button>
+      </div>
       <button type="button" id="cp-operator-retry" onclick="cpRetryOperatorConfig()" hidden>Reintentar conexión</button>
       <button class="cp-operator-cancel" onclick="cpCloseV3Modals()">Cancelar</button>
       <div class="cp-operator-foot">Acceso personalizado para tu equipo</div>
@@ -12140,6 +12156,16 @@ setTimeout(function() {
   const { createClient } = window.supabase;
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   window.sb = sb; // expuesto globalmente para que otros módulos lo usen
+  // Verificación aislada para recuperar el PIN sin reemplazar la sesión activa.
+  window.cpReauthenticateOwner = async function (password) {
+    const userId = window._currentUserId, email = window._currentUserEmail;
+    if (!userId || !email || !password) return false;
+    const verifier = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const { data, error } = await verifier.auth.signInWithPassword({ email, password });
+    return !error && data?.user?.id === userId && window._currentUserId === userId;
+  };
 
   // ── REFERENCIAS DOM ────────────────────────────
   const overlay   = document.getElementById('login-overlay');
@@ -14996,45 +15022,111 @@ to authenticated;`;
     cpOpenV3Modal('cp-operator-overlay', 'cp-operator-select');
   }
 
+  function cpOperatorFeedback(message, state) {
+    var help = cpEl('cp-operator-help');
+    if (!help) return;
+    help.textContent = message;
+    help.dataset.state = state || '';
+  }
+
   function cpPrepareOperatorLogin() {
     var id = cpEl('cp-operator-select')?.value || '';
-    var help = cpEl('cp-operator-help');
-    if (help) help.textContent = !id ? 'Elige un perfil para continuar.' : id === 'owner'
+    cpOperatorFeedback(!id ? 'Elige un perfil para continuar.' : id === 'owner'
       ? 'Usa el PIN administrativo configurado para regresar al perfil de propietario.'
-      : 'El PIN selecciona el operador. La cuenta compartida conserva su acceso a los datos.';
+      : 'El PIN selecciona el operador. La cuenta compartida conserva su acceso a los datos.');
+    var forgot = cpEl('cp-operator-forgot');
+    if (forgot) forgot.hidden = id !== 'owner';
+    cpToggleOwnerRecovery(false);
     var pin = cpEl('cp-operator-pin');
     if (pin) pin.value = '';
   }
 
+  function cpToggleOwnerRecovery(show) {
+    var panel = cpEl('cp-operator-recovery');
+    if (!panel) return;
+    panel.hidden = !show || cpEl('cp-operator-select')?.value !== 'owner';
+    ['cp-recover-password','cp-recover-pin','cp-recover-confirm'].forEach(function (id) { if (cpEl(id)) cpEl(id).value = ''; });
+    if (!panel.hidden) cpEl('cp-recover-password')?.focus();
+    else cpEl('cp-operator-pin')?.focus();
+  }
+
+  async function cpRecoverOwnerPin() {
+    if (cpEl('cp-operator-select')?.value !== 'owner' || !window._currentUserId || !_cfgCargada) {
+      cpOperatorFeedback('Verifica primero la configuración del negocio.', 'error'); return;
+    }
+    var password = cpEl('cp-recover-password')?.value || '';
+    var pin = cpEl('cp-recover-pin')?.value || '';
+    var confirmPin = cpEl('cp-recover-confirm')?.value || '';
+    if (!password) { cpOperatorFeedback('Escribe la contraseña de tu cuenta.', 'error'); cpEl('cp-recover-password')?.focus(); return; }
+    if (!/^\d{4,6}$/.test(pin) || pin !== confirmPin) {
+      cpOperatorFeedback('El nuevo PIN debe tener de 4 a 6 dígitos y coincidir con la confirmación.', 'error');
+      cpEl('cp-recover-pin')?.focus(); return;
+    }
+    var button = cpEl('cp-recover-submit'), userId = window._currentUserId;
+    if (button?.disabled) return;
+    button.disabled = true;
+    cpOperatorFeedback('Verificando la contraseña de la cuenta…', 'working');
+    try {
+      if (!await window.cpReauthenticateOwner(password)) {
+        cpOperatorFeedback('No se pudo verificar la contraseña de esta cuenta.', 'error'); return;
+      }
+      if (window._currentUserId !== userId) return;
+      if (!await guardarConfigLocal({ pin: pin })) {
+        cpOperatorFeedback('No se pudo guardar el nuevo PIN. Revisa la conexión e inténtalo de nuevo.', 'error'); return;
+      }
+      window._PIN_ADMIN = pin;
+      cpToggleOwnerRecovery(false);
+      cpOperatorFeedback('PIN actualizado. Escríbelo arriba para entrar.');
+    } catch (error) {
+      console.error('No se pudo recuperar el PIN de propietario:', error);
+      cpOperatorFeedback('No se pudo comprobar la cuenta. Revisa tu conexión e inténtalo de nuevo.', 'error');
+    } finally {
+      if (button) button.disabled = false;
+      if (cpEl('cp-recover-password')) cpEl('cp-recover-password').value = '';
+    }
+  }
+
   async function cpActivateOperator() {
-    if (cpEl('cp-operator-submit')?.disabled) return;
+    var button = cpEl('cp-operator-submit');
+    if (button?.disabled) return;
     if (window._cpOperatorRequired && !_cfgCargada) {
-      showToast('Primero verifica la configuración del negocio', 'error');
+      cpOperatorFeedback('Primero verifica la configuración del negocio.', 'error');
       cpEl('cp-operator-retry')?.focus();
       return;
     }
     var id = cpEl('cp-operator-select')?.value || '';
-    if (!id) { showToast('Selecciona un operador', 'error'); cpEl('cp-operator-select')?.focus(); return; }
+    if (!id) { cpOperatorFeedback('Selecciona un operador.', 'error'); cpEl('cp-operator-select')?.focus(); return; }
     var pin = cpEl('cp-operator-pin')?.value || '';
+    if (!pin) { cpOperatorFeedback('Escribe el PIN de este perfil.', 'error'); cpEl('cp-operator-pin')?.focus(); return; }
     var selected;
     var valid = false;
-    if (id === 'owner') {
-      selected = cpOwnerActor();
-      valid = pin === String(window._PIN_ADMIN || (typeof PIN_ADMIN !== 'undefined' ? PIN_ADMIN : '1234'));
-    } else {
-      selected = cpEnterprise.team.find(function (member) { return member.id === id && member.active !== false; });
-      if (selected) valid = await cpVerifyPin(pin, selected.pinHash);
+    button.disabled = true;
+    cpOperatorFeedback('Verificando PIN…', 'working');
+    try {
+      if (id === 'owner') {
+        selected = cpOwnerActor();
+        valid = pin === String(window._PIN_ADMIN || (typeof PIN_ADMIN !== 'undefined' ? PIN_ADMIN : '1234'));
+      } else {
+        selected = cpEnterprise.team.find(function (member) { return member.id === id && member.active !== false; });
+        if (selected) valid = await cpVerifyPin(pin, selected.pinHash);
+      }
+    } catch (error) {
+      console.error('Error verificando el PIN:', error);
+      cpOperatorFeedback('No se pudo verificar el PIN. Inténtalo de nuevo.', 'error');
+      return;
+    } finally {
+      button.disabled = false;
     }
     if (!selected || !valid) {
-      showToast('PIN incorrecto', 'error');
+      cpOperatorFeedback(id === 'owner' ? 'PIN incorrecto. Usa tu PIN configurado o recupera el acceso con la contraseña de tu cuenta.' : 'PIN incorrecto. Verifica el PIN de este operador.', 'error');
       cpEl('cp-operator-pin')?.focus();
       return;
     }
-    if (typeof window.cpResetCRM === 'function') window.cpResetCRM();
+    try { if (typeof window.cpResetCRM === 'function') window.cpResetCRM(); } catch (error) { console.error('Error al preparar CRM:', error); }
     cpEnterprise.actor = selected;
     cpSessionWrite(CP_KEYS.actor, { id: selected.id });
-    if (cpHasPermission('customers')) window.cpCargarContactosPOS?.(); else window.cpLimpiarContactosPOS?.();
-    cpRenderTeam();
+    try { if (cpHasPermission('customers')) window.cpCargarContactosPOS?.(); else window.cpLimpiarContactosPOS?.(); } catch (error) { console.error('Error al preparar contactos:', error); }
+    try { cpRenderTeam(); } catch (error) { console.error('Error al actualizar el perfil:', error); }
     window._cpOperatorRequired = false;
     cpEl('cp-operator-overlay')?.classList.remove('cp-required');
     cpCloseV3Modals();
@@ -15044,7 +15136,7 @@ to authenticated;`;
     if (activePermission && !cpHasPermission(activePermission) && typeof _switchViewReal === 'function') {
       _switchViewReal(selected.role === 'inventory' ? 'inventario' : 'operacion');
     }
-    cpAudit('operator_switched', 'operator', selected.id, CP_ROLE_LABELS[selected.role] || selected.role, {});
+    try { cpAudit('operator_switched', 'operator', selected.id, CP_ROLE_LABELS[selected.role] || selected.role, {}); } catch (error) { console.error('Error en la bitácora de operador:', error); }
     showToast('Operador activo: ' + selected.name, 'success');
     if (window._cpWelcomeAfterOperator) {
       var welcomeUser = window._cpWelcomeAfterOperator;
@@ -16437,6 +16529,8 @@ to authenticated;`;
     cpOpenOperatorModal: cpOpenOperatorModal,
     cpPrepareOperatorLogin: cpPrepareOperatorLogin,
     cpActivateOperator: cpActivateOperator,
+    cpToggleOwnerRecovery: cpToggleOwnerRecovery,
+    cpRecoverOwnerPin: cpRecoverOwnerPin,
     cpOpenTeamModal: cpOpenTeamModal,
     cpSaveTeamMember: cpSaveTeamMember,
     cpDisableTeamMember: cpDisableTeamMember,
