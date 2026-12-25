@@ -2,6 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 // Solo lo ejecuta CI en un perfil temporal. No inicia sesión ni escribe en Supabase.
 async function checkNavigation(win,out){
+ let phase='fixture';
+ try{
  await win.webContents.executeJavaScript(`(()=>{
   const u='00000000-0000-4000-8000-000000000001',now=new Date().toISOString(),day=fechaLocalNomina(new Date());
   const owned=r=>({user_id:u,created_at:now,...r});
@@ -41,6 +43,7 @@ async function checkNavigation(win,out){
  win.setSize(1440,1000);win.showInactive();
  const checks=[];
  async function check(name,activate,screenshot){
+  phase='vista '+name+' / '+activate.slice(0,90);
   await win.webContents.executeJavaScript(activate);
   await new Promise(resolve=>setTimeout(resolve,180));
   const result=await win.webContents.executeJavaScript(`(()=>{
@@ -81,6 +84,7 @@ async function checkNavigation(win,out){
  assert(quote.open&&quote.catalog&&quote.delivery&&quote.deposit,'La ventana de cotización debe abrir y mostrar sus campos nuevos');
  assert(await win.webContents.executeJavaScript(`(()=>{cerrarModalCot();return !document.getElementById('modal-cot-overlay').classList.contains('open')})()`),'El botón de cerrar cotización debe despejar la pantalla');
  await check('gestion',`document.getElementById('sb-gestion').click();`);
+ phase='paneles avanzados';
  const advancedCount=await win.webContents.executeJavaScript(`({modules:document.querySelectorAll('[data-advanced-open]').length,options:Object.values(window.CPAdvanced?.definitions||{}).reduce((n,d)=>n+Object.keys(d.modes).length,0),home:!!document.querySelector('#view-operacion [data-advanced-open]')})`);
  assert.equal(advancedCount.modules,15,'Las opciones avanzadas deben aparecer en 15 módulos');
  assert.equal(advancedCount.options,45,'Deben estar disponibles 45 herramientas contextuales');
@@ -92,15 +96,22 @@ async function checkNavigation(win,out){
  await new Promise(resolve=>setTimeout(resolve,200));
  assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Prospecto de prueba')`),'Prospectos debe mostrar registros reales de la cuenta');
  assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===25`),'Los 25 módulos deben estar visibles para el dueño');
+ phase='módulos nuevos';
  for(const kind of ['contratos','auditorias','capacitaciones']){
-  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-kind=${kind}]').click();document.querySelector('[data-work-action=new]').click();const count=document.querySelectorAll('#cp-work-form-fields [name]').length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count}})()`);
+  await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=${kind}]').click()`);
+  await new Promise(resolve=>setTimeout(resolve,150));
+  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-action=new]').click();const count=document.querySelectorAll('#cp-work-form-fields [name]').length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count,reports:document.querySelectorAll('#cp-work-domain [data-work-report]').length}})()`);
   assert(checks.title&&checks.count===14,kind+' debe abrir seis campos propios y ocho generales');
-  assert(await win.webContents.executeJavaScript(`document.querySelectorAll('#cp-work-domain [data-work-report]').length===7`),kind+' debe ofrecer seis vistas y el regreso al listado');
+  assert.equal(checks.reports,7,kind+' debe ofrecer seis vistas y el regreso al listado');
  }
- const contract=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-kind=contratos]').click();document.querySelector('[data-work-report=vencen]').click();const title=document.getElementById('cp-work-list').textContent;document.querySelector('[data-work-action=select-visible]').click();return {title,selected:document.getElementById('cp-work-selected-count').textContent,writes:window.__qaWriteAttempts}})()`);
+ await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=contratos]').click()`);
+ await new Promise(resolve=>setTimeout(resolve,150));
+ phase='filtro de contratos';
+ const contract=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-report=vencen]').click();const title=document.getElementById('cp-work-list').textContent;document.querySelector('[data-work-action=select-visible]').click();return {title,selected:document.getElementById('cp-work-selected-count').textContent,writes:window.__qaWriteAttempts}})()`);
  assert(contract.title.includes('Contrato QA')&&contract.selected.includes('1 seleccionados')&&contract.writes===0,'Vistas y selección de contratos deben funcionar sin escribir');
  await win.webContents.executeJavaScript(`document.querySelector('#view-gestion [data-advanced-open]').click()`);
  await new Promise(resolve=>setTimeout(resolve,350));
+ phase='consulta de gestión';
  const advancedGestion=await win.webContents.executeJavaScript(`({visible:!document.querySelector('#view-gestion .cp-advanced-panel').hidden,status:document.querySelector('#view-gestion [data-advanced-status]').textContent,table:document.querySelector('#view-gestion [data-advanced-table]').textContent,csv:document.querySelector('#view-gestion [data-advanced-csv]').disabled})`);
  assert(advancedGestion.visible&&advancedGestion.status.includes('registros')&&advancedGestion.table.includes('Proveedor de prueba')&&!advancedGestion.csv,'Gestión avanzada debe consultar órdenes reales y habilitar exportación');
  fs.writeFileSync(path.join(out,'gestion-avanzada.png'),(await win.webContents.capturePage()).toPNG());
@@ -110,6 +121,7 @@ async function checkNavigation(win,out){
  assert(advancedStock.visible&&advancedStock.table.includes('Almacén de prueba'),'Inventario avanzado debe mostrar las existencias por almacén');
  await win.webContents.executeJavaScript(`document.getElementById('cp-inv7-open').click()`);
  await new Promise(resolve=>setTimeout(resolve,350));
+ phase='siete herramientas de inventario';
  const inventorySeven=await win.webContents.executeJavaScript(`({tabs:document.querySelectorAll('[data-inv7-tab]').length,visible:!document.getElementById('cp-inv7').hidden,record:document.getElementById('cp-inv7-list').textContent.includes('Pasillo A'),writes:window.__qaWriteAttempts})`);
  assert(inventorySeven.visible&&inventorySeven.tabs===7&&inventorySeven.record&&inventorySeven.writes===0,'Las siete herramientas deben mostrar ubicaciones de la cuenta sin escribir');
  await win.webContents.executeJavaScript(`document.querySelector('[data-inv7-tab=lots]').click()`);
@@ -122,5 +134,6 @@ async function checkNavigation(win,out){
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));
  return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png','decisiones-visible.png','gestion-avanzada.png','inventario-avanzado.png']};
+ }catch(error){throw new Error('Navegación en '+phase+': '+(error.stack||error));}
 }
 module.exports={checkNavigation};

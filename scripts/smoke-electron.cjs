@@ -27,7 +27,7 @@ app.on('browser-window-created',(_,win)=>{
    if(errors.length)throw Error('Errores al navegar: '+errors.join(' | '));
    const report={startupPassed:true,state,pdfGenerated:true,pdfBytes:pdf.length,navigation,scope:'Arranque, PDF y navegación visible del código empaquetado. Perfil temporal y datos sintéticos; sin sesión real ni escrituras.'};
    fs.writeFileSync(path.join(root,'dist','arranque-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(report,null,2));finish(0,report);
-  }catch(error){finish(1,{error:String(error)})}
+  }catch(error){finish(1,{error:String(error),stack:error.stack,rendererErrors:errors})}
  });
 });
 require(path.join(archive,'main.js'));
