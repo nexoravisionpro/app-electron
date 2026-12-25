@@ -1,0 +1,268 @@
+{
+  "checks": [
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 833.15625,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 1112,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 692.375,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 675,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 692.375,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 786,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 842.96875,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 1051,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 842.96875,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 1051,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 692.375,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 778,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 692.375,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 753,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 692.375,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 654,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 671.375,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 757,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "empleados",
+      "display": "block",
+      "width": 1205,
+      "height": 1502.828125,
+      "active": [
+        "view-empleados"
+      ],
+      "textLength": 1623,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "agenda",
+      "display": "block",
+      "width": 1205,
+      "height": 1212.4375,
+      "active": [
+        "view-agenda"
+      ],
+      "textLength": 571,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gastos",
+      "display": "block",
+      "width": 1205,
+      "height": 930.21875,
+      "active": [
+        "view-gastos"
+      ],
+      "textLength": 636,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "cotizaciones",
+      "display": "block",
+      "width": 1205,
+      "height": 683.4375,
+      "active": [
+        "view-cotizaciones"
+      ],
+      "textLength": 557,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "dashboard",
+      "display": "block",
+      "width": 1205,
+      "height": 982,
+      "active": [
+        "view-dashboard"
+      ],
+      "textLength": 1063,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "planning",
+      "display": "block",
+      "width": 1205,
+      "height": 358.375,
+      "active": [
+        "view-planning"
+      ],
+      "textLength": 303,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "reportes",
+      "display": "block",
+      "width": 1205,
+      "height": 658.4375,
+      "active": [
+        "view-reportes"
+      ],
+      "textLength": 768,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "atencion",
+      "display": "block",
+      "width": 1205,
+      "height": 523.25,
+      "active": [
+        "view-atencion"
+      ],
+      "textLength": 297,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "crm",
+      "display": "block",
+      "width": 1205,
+      "height": 1464.984375,
+      "active": [
+        "view-crm"
+      ],
+      "textLength": 1736,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "reportes",
+      "display": "block",
+      "width": 1205,
+      "height": 516.4375,
+      "active": [
+        "view-reportes"
+      ],
+      "textLength": 754,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "gestion",
+      "display": "block",
+      "width": 1205,
+      "height": 833.15625,
+      "active": [
+        "view-gestion"
+      ],
+      "textLength": 1112,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "work-suite",
+      "display": "block",
+      "width": 1205,
+      "height": 805,
+      "active": [
+        "view-work-suite"
+      ],
+      "textLength": 939,
+      "uncovered": true,
+      "writes": 0
+    },
+    {
+      "view": "crm",
+      "display": "block",
+      "width": 1205,
+      "height": 1409,
+      "active": [
+        "view-crm"
+      ],
+      "textLength": 1216,
+      "uncovered": true,
+      "writes": 0
+    }
+  ]
+}
