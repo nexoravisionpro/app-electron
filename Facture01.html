@@ -4,11 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>CorePoint · Nexora</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/JsBarcode.all.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<link rel="stylesheet" href="keyboard.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -2357,6 +2356,8 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
 .cp-operator-submit:hover { background:#183eb7; }
 .cp-operator-submit:disabled { opacity:.6; cursor:wait; }
 .cp-operator-cancel { display:block; width:100%; padding:12px; border:0; background:transparent; color:#607089; font:600 13px var(--sans); cursor:pointer; }
+#cp-operator-retry { display:block; width:100%; padding:12px; border:1px solid #dbe2ee; border-radius:9px; background:#f6f8fc; color:#244dbb; font:700 13px var(--sans); cursor:pointer; margin-top:9px; }
+#cp-operator-retry[hidden] { display:none; }
 #cp-operator-overlay.cp-required .cp-operator-cancel { display:none; }
 .cp-operator-foot { text-align:center; color:#98a4b6; border-top:1px solid #edf0f5; padding-top:18px; margin-top:14px; font-size:11px; }
 @media(max-width:500px){ .cp-operator-content{padding:26px 24px 22px} #cp-operator-title{font-size:25px} }
@@ -5322,8 +5323,9 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
       <p class="cp-operator-intro">Selecciona tu perfil e ingresa tu PIN para continuar.</p>
       <div class="field"><label for="cp-operator-select">OPERADOR Y PUESTO</label><select id="cp-operator-select" onchange="cpPrepareOperatorLogin()"></select></div>
       <div class="field"><label for="cp-operator-pin">PIN DE ACCESO</label><input type="password" inputmode="numeric" id="cp-operator-pin" maxlength="6" placeholder="Ingresa tu PIN" autocomplete="off" onkeydown="if(event.key==='Enter')cpActivateOperator()"></div>
-      <div class="cp-operator-help" id="cp-operator-help">Elige un perfil para continuar.</div>
+      <div class="cp-operator-help" id="cp-operator-help" role="status" aria-live="polite">Elige un perfil para continuar.</div>
       <button class="cp-operator-submit" id="cp-operator-submit" onclick="cpActivateOperator()">Entrar a Core Point <span aria-hidden="true">→</span></button>
+      <button type="button" id="cp-operator-retry" onclick="cpRetryOperatorConfig()" hidden>Reintentar conexión</button>
       <button class="cp-operator-cancel" onclick="cpCloseV3Modals()">Cancelar</button>
       <div class="cp-operator-foot">Acceso personalizado para tu equipo</div>
     </div>
@@ -9549,7 +9551,7 @@ clearTimeout(timer);
 function loadChartJs(cb) {
   if (window.Chart) { cb(); return; }
   const s  = document.createElement('script');
-  s.src    = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  s.src    = 'vendor/chart.umd.js';
   s.onload = cb;
   s.onerror = () => console.warn('No se pudo cargar Chart.js');
   document.head.appendChild(s);
@@ -11928,7 +11930,7 @@ function downloadExcel(filename, sheetName, rows) {
   } else {
     // Fallback: load SheetJS dynamically
     const script = document.createElement('script');
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    script.src = 'vendor/xlsx.full.min.js';
     script.onload = () => {
       const ws = XLSX.utils.aoa_to_sheet(rows);
       const wb = XLSX.utils.book_new();
@@ -12119,7 +12121,7 @@ setTimeout(function() {
      Reemplaza SUPABASE_URL y SUPABASE_ANON_KEY
      con tus valores reales antes de distribuir.
 ════════════════════════════════════════════════ -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="vendor/supabase.js"></script>
 <script>
 (function () {
   // ── CONFIGURACIÓN ──────────────────────────────
@@ -12128,7 +12130,14 @@ setTimeout(function() {
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZW5odG5sc3FoZ3BsdWRlc3JyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NjM0MTUsImV4cCI6MjA5NDQzOTQxNX0.I2MXGmz8ZDKcyRSW6h3K5LttPf4fs1D5pktXgTlM43Q';  // tu anon/public key
 
   // ── CLIENTE SUPABASE ───────────────────────────
-  const { createClient } = supabase;
+  if (!window.supabase?.createClient) {
+    const notice = document.getElementById('login-error');
+    notice.textContent = 'No se pudo cargar el acceso de Core Point. Reinstala la versión completa e inténtalo de nuevo.';
+    notice.classList.add('show');
+    document.getElementById('login-btn').disabled = true;
+    return;
+  }
+  const { createClient } = window.supabase;
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   window.sb = sb; // expuesto globalmente para que otros módulos lo usen
 
@@ -12195,9 +12204,38 @@ setTimeout(function() {
       window._cpWelcomeAfterOperator = user;
     }
 
+    const configLista = Promise.resolve().then(() => cargarConfigDesdeSupabase());
+    try { window.cpInitEnterprise?.(); } catch (error) { console.error('Error al preparar operadores:', error); }
+    if (cpPromptedUser !== user.id && typeof window.cpOpenOperatorModal === 'function') {
+      cpPromptedUser = user.id;
+      window.cpOpenOperatorModal(true);
+      const activateButton = document.getElementById('cp-operator-submit');
+      const retryButton = document.getElementById('cp-operator-retry');
+      const help = document.getElementById('cp-operator-help');
+      if (activateButton) activateButton.disabled = true;
+      if (retryButton) retryButton.hidden = true;
+      if (help) help.textContent = 'Cargando los permisos y el PIN de tu negocio…';
+      const loadingTimer = setTimeout(() => {
+        if (window._currentUserId !== user.id || _cfgCargada) return;
+        if (retryButton) retryButton.hidden = false;
+        if (help) help.textContent = 'La conexión está tardando. Puedes volver a intentar la verificación.';
+      }, 10000);
+      configLista.then(() => {
+        clearTimeout(loadingTimer);
+        if (window._currentUserId !== user.id) return;
+        if (activateButton) activateButton.disabled = !_cfgCargada;
+        if (retryButton) retryButton.hidden = _cfgCargada;
+        if (help) help.textContent = _cfgCargada ? 'Elige tu perfil e ingresa el PIN para continuar.' : 'No se pudo verificar la configuración. Comprueba tu conexión y vuelve a intentar.';
+        if (_cfgCargada) document.getElementById('cp-operator-select')?.focus();
+      }, error => {
+        clearTimeout(loadingTimer);
+        console.error('Error al cargar configuración:', error);
+        if (window._currentUserId !== user.id) return;
+        if (retryButton) retryButton.hidden = false;
+        if (help) help.textContent = 'No se pudo verificar la configuración. Comprueba tu conexión y vuelve a intentar.';
+      });
+    }
     try {
-      const configLista = Promise.resolve(cargarConfigDesdeSupabase());
-      configLista.catch(function (error) { console.error('Error al cargar configuración:', error); });
       cargarEmpleados();
       cargarGastos();
       cargarCitas();
@@ -12208,21 +12246,27 @@ setTimeout(function() {
       initAlmacenes();
       initStockConfig();
       if (typeof window.cpInitProFeatures === 'function') window.cpInitProFeatures();
-      if (typeof window.cpInitEnterprise === 'function') window.cpInitEnterprise();
-      if (cpPromptedUser !== user.id && typeof window.cpOpenOperatorModal === 'function') {
-        cpPromptedUser = user.id;
-        window.cpOpenOperatorModal(true);
-        var activateButton = document.getElementById('cp-operator-submit');
-        if (activateButton) activateButton.disabled = true;
-        configLista.finally(function () {
-          if (window._currentUserId === user.id && activateButton) activateButton.disabled = false;
-        }).catch(function () {});
-      }
       if (typeof window.cpInitPrinter === 'function') window.cpInitPrinter();
     } catch (errCarga) {
       console.error('Error cargando datos del negocio tras iniciar sesión:', errCarga);
     }
   }
+
+  window.cpRetryOperatorConfig = async function () {
+    const button = document.getElementById('cp-operator-retry');
+    const submit = document.getElementById('cp-operator-submit');
+    const help = document.getElementById('cp-operator-help');
+    const userId = window._currentUserId;
+    if (!userId || !window._cpOperatorRequired || button?.disabled) return;
+    button.disabled = true;
+    if (help) help.textContent = 'Comprobando configuración…';
+    try { await cargarConfigDesdeSupabase(); } catch (error) { console.error('Error al reintentar la configuración:', error); }
+    if (window._currentUserId !== userId) return;
+    if (submit) submit.disabled = !_cfgCargada;
+    if (button) { button.disabled = false; button.hidden = _cfgCargada; }
+    if (help) help.textContent = _cfgCargada ? 'Elige tu perfil e ingresa el PIN para continuar.' : 'No se pudo verificar la configuración. Comprueba tu conexión y vuelve a intentar.';
+    if (_cfgCargada) document.getElementById('cp-operator-select')?.focus();
+  };
 
   function limpiarDatosEnMemoria() {
     // Evita que se muestren datos de la sesión anterior mientras
@@ -12297,16 +12341,15 @@ setTimeout(function() {
   }
 
   function showLogin() {
-    if (typeof window.cpResetCRM === 'function') window.cpResetCRM();
+    overlay.classList.remove('hidden');
+    btnLogout.style.display = 'none';
+    userLabel.style.display = 'none';
+    try { if (typeof window.cpResetCRM === 'function') window.cpResetCRM(); } catch (error) { console.error('Error al limpiar CRM:', error); }
     cpPromptedUser = null;
     window._cpOperatorRequired = false;
     document.getElementById('cp-operator-overlay')?.classList.remove('open', 'cp-required');
     window._cpWelcomeAfterOperator = null;
-    limpiarDatosEnMemoria();
-    limpiarPagosNomina();
-    overlay.classList.remove('hidden');
-    btnLogout.style.display = 'none';
-    userLabel.style.display = 'none';
+    try { limpiarDatosEnMemoria(); limpiarPagosNomina(); } catch (error) { console.error('Error al limpiar datos locales:', error); }
     userLabel.textContent   = '';
     window._currentUserEmail = null;
     window._currentUserId    = null;
@@ -12386,6 +12429,11 @@ setTimeout(function() {
       // Enfocar email automáticamente
       setTimeout(() => emailInp.focus(), 100);
     }
+  }).catch(error => {
+    console.error('No se pudo restaurar la sesión:', error);
+    showLogin();
+    showError('No se pudo revisar tu sesión. Comprueba tu conexión e inicia sesión nuevamente.');
+    setTimeout(() => emailInp.focus(), 100);
   });
 
   // Escuchar cambios de sesión (expiración, logout desde otra pestaña, etc.)
@@ -14945,7 +14993,7 @@ to authenticated;`;
     cpRefreshOperatorOptions(window._cpOperatorRequired ? '' : cpCurrentActor().id);
     cpEl('cp-operator-pin').value = '';
     cpPrepareOperatorLogin();
-    cpOpenV3Modal('cp-operator-overlay', 'cp-operator-pin');
+    cpOpenV3Modal('cp-operator-overlay', 'cp-operator-select');
   }
 
   function cpPrepareOperatorLogin() {
@@ -14960,6 +15008,11 @@ to authenticated;`;
 
   async function cpActivateOperator() {
     if (cpEl('cp-operator-submit')?.disabled) return;
+    if (window._cpOperatorRequired && !_cfgCargada) {
+      showToast('Primero verifica la configuración del negocio', 'error');
+      cpEl('cp-operator-retry')?.focus();
+      return;
+    }
     var id = cpEl('cp-operator-select')?.value || '';
     if (!id) { showToast('Selecciona un operador', 'error'); cpEl('cp-operator-select')?.focus(); return; }
     var pin = cpEl('cp-operator-pin')?.value || '';
@@ -18569,4 +18622,5 @@ window.cpResetCRM=function(){
 <script src="insights.js"></script>
 <script src="service_center.js"></script>
 <script src="portal-sync.js"></script>
+<script src="keyboard.js"></script>
 </body></html>

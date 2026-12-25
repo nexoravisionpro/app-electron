@@ -14,14 +14,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install DOM test runtime
+        run: npm install --prefix /tmp/cp-ops-tests jsdom@26 --no-audit --no-fund
       - name: Validate packaged source
         run: npm run check:source
       - name: Test server and inventory model
         run: |
           node portal-code-service/test.cjs
           node tests/inventory-suite-model.cjs
-      - name: Install DOM test runtime
-        run: npm install --prefix /tmp/cp-ops-tests jsdom@26 --no-audit --no-fund
       - name: Test navigation and workspaces
         run: |
           node tests/advanced-workspaces.cjs
