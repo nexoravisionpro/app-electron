@@ -131,6 +131,10 @@ async function checkNavigation(win,out){
  await win.webContents.executeJavaScript(`document.getElementById('cp-inv7-cancel').click()`);
  assert(await win.webContents.executeJavaScript(`!document.getElementById('cp-inv7-dialog').open&&window.__qaWriteAttempts===0`),'Cancelar debe cerrar sin guardar');
  fs.writeFileSync(path.join(out,'inventario-avanzado.png'),(await win.webContents.capturePage()).toPNG());
+ phase='navegación por teclado';
+ const keyboard=await win.webContents.executeJavaScript(`(()=>{const send=(target,key,extra={})=>target.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...extra}));send(document,'k',{ctrlKey:true});const palette=document.getElementById('cp-keyboard-palette');const input=document.getElementById('cp-keyboard-search');if(palette.hidden)return {opened:false};input.value='cotizaciones';input.dispatchEvent(new Event('input',{bubbles:true}));const matches=document.getElementById('cp-keyboard-results').textContent.includes('Cotizaciones');send(input,'Enter');return {opened:true,matches,closed:palette.hidden,view:document.querySelector('.view.active')?.id,writes:window.__qaWriteAttempts}})()`);
+ assert(keyboard.opened&&keyboard.matches&&keyboard.closed&&keyboard.view==='view-cotizaciones'&&keyboard.writes===0,'Ctrl+K, búsqueda y Enter deben abrir Cotizaciones sin escrituras');
+ fs.writeFileSync(path.join(out,'teclado-visible.png'),(await win.webContents.capturePage()).toPNG());
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
  fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));
  return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png','decisiones-visible.png','gestion-avanzada.png','inventario-avanzado.png']};

@@ -1,6 +1,6 @@
 {
   "name": "html-basico",
-  "version": "1.0.3-crm.13",
+  "version": "1.0.3-crm.14",
   "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -10,7 +10,7 @@
     "dist:zip": "electron-builder --mac zip",
     "dist:win": "electron-builder --win",
     "dist:review": "electron-builder --publish never",
-    "check:source": "node scripts/check-package.cjs && node tests/inventory-suite-model.cjs && node tests/work-suite-expansion.cjs && node tests/advanced-coverage.cjs"
+    "check:source": "node scripts/check-package.cjs && node tests/inventory-suite-model.cjs && node tests/work-suite-expansion.cjs && node tests/advanced-coverage.cjs && node tests/keyboard-dom.cjs"
   },
   "keywords": [],
   "author": "Nexora Vision Pro",
@@ -18,7 +18,8 @@
   "description": "CorePoint App",
   "devDependencies": {
     "electron": "^41.7.1",
-    "electron-builder": "^26.15.3"
+    "electron-builder": "^26.15.3",
+    "jsdom": "26.1.0"
   },
   "build": {
     "appId": "com.nexoravisionpro.corepoint",
@@ -85,16 +86,24 @@
       "inventory-suite-model.js",
       "inventory-suite.js",
       "inventory-suite.css",
-      "portal-sync.js"
+      "portal-sync.js",
+      "keyboard.js",
+      "keyboard.css",
+      "vendor/*"
     ],
     "dmg": {
       "sign": false
     }
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
     "better-sqlite3": "^12.11.1",
+    "chart.js": "4.4.1",
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.9",
-    "pdfkit": "0.18.0"
+    "html2canvas": "1.4.1",
+    "jsbarcode": "3.11.6",
+    "pdfkit": "0.18.0",
+    "xlsx": "0.18.5"
   }
 }
