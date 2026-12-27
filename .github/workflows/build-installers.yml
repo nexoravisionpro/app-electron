@@ -63,7 +63,7 @@ jobs:
             arch: x64
             command: --mac dmg --x64
           - platform: mac-apple-silicon
-            runner: macos-14
+            runner: macos-15-intel
             arch: arm64
             command: --mac dmg --arm64
     defaults:
@@ -102,7 +102,14 @@ jobs:
         run: |
           hdiutil verify dist/*.dmg
           codesign --verify --deep --strict dist/mac*/CorePoint.app
-      - name: Start packaged source in native Electron
+      - name: Verify Apple Silicon binary architecture
+        if: matrix.platform == 'mac-apple-silicon'
+        run: |
+          archs=$(lipo -archs dist/mac-arm64/CorePoint.app/Contents/MacOS/CorePoint)
+          test "$archs" = arm64
+      - name: Start packaged source in host Electron
+        env:
+          COREPOINT_ARTIFACT_ARCH: ${{ matrix.arch }}
         run: npx electron scripts/smoke-electron.cjs
       - name: Attach verified files to draft
         if: success()
@@ -178,10 +185,11 @@ jobs:
             const publish = complete && context.eventName === 'push' &&
               /\[publish-corepoint-review\]/.test(context.payload.head_commit?.message || '');
             const body = [
-              complete ? 'Los tres instaladores pasaron contenido, arranque, PDF y navegación visible con datos de prueba.' : 'Compilación incompleta. Revisar los trabajos antes de utilizar los archivos disponibles.',
+              complete ? 'Los tres instaladores pasaron contenido, PDF y navegación visible con datos de prueba. El paquete ARM se creó y comprobó en un Mac Intel; falta validar su arranque en un Mac Apple Silicon.' : 'Compilación incompleta. Revisar los trabajos antes de utilizar los archivos disponibles.',
               '', `Fuente: ${context.sha}`, '',
               'Windows x64, Mac Intel x64 y Mac Apple Silicon arm64. Se adjuntan sumas SHA-256 y reportes de arranque y navegación.',
               'Mac: imagen de disco verificada y aplicación firmada localmente (ad hoc) con validación codesign --verify --deep --strict. Sin certificado Developer ID ni notarización.',
+              'Apple Silicon: compilación cruzada en macOS Intel, arquitectura arm64 confirmada con lipo. Prueba de interfaz del código empaquetado en el host Intel; el binario ARM aún no se ha iniciado de forma nativa.',
               'Windows: instalador NSIS comprobado con instalación temporal. Sin certificado Authenticode de editor: Windows puede mostrar SmartScreen. Verifica la suma SHA-256 del archivo antes de elegir Más información > Ejecutar de todas formas. No desactives la protección de Windows.',
               'Al instalar en Mac, usa la opción de Privacidad y seguridad > Abrir de todas formas si macOS la ofrece. Si aparece que la app está dañada, no fuerces la apertura: reporta el error.',
               'Versión pública de prueba: queda pendiente la validación comercial completa en los dispositivos del negocio. No es una actualización estable.',

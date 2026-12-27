@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),targetArch=process.env.COREPOINT_ARTIFACT_ARCH||process.arch;
 // Solo lo ejecuta CI en un perfil temporal. No inicia sesión ni escribe en Supabase.
 async function checkNavigation(win,out){
  let phase='fixture';
@@ -64,7 +64,7 @@ async function checkNavigation(win,out){
    return {view:${JSON.stringify(name)},display:style.display,width:r.width,height:r.height,active,textLength:text.length,uncovered:!!hit&&e.contains(hit),writes:window.__qaWriteAttempts};
   })()`);
   checks.push(result);
-  fs.writeFileSync(path.join(out,'navegacion-progreso-'+process.platform+'-'+process.arch+'.json'),JSON.stringify({checks},null,2));
+  fs.writeFileSync(path.join(out,'navegacion-progreso-'+process.platform+'-'+targetArch+'.json'),JSON.stringify({checks,targetArch,hostArch:process.arch,nativeLaunchTested:targetArch===process.arch},null,2));
   if(screenshot){const image=await win.webContents.capturePage();assert(!image.isEmpty());fs.writeFileSync(path.join(out,screenshot),image.toPNG());}
   assert.notEqual(result.display,'none',name+' debe ser visible');assert(result.width>300&&result.height>60,name+' debe ocupar espacio visible');assert(result.textLength>20,name+' debe mostrar contenido');assert(result.uncovered,name+' no debe quedar tapado por otra capa');assert.deepEqual(result.active,['view-'+name]);assert.equal(result.writes,0);
  }
@@ -166,7 +166,7 @@ async function checkNavigation(win,out){
  assert(keyboard.opened&&keyboard.matches&&keyboard.closed&&keyboard.view==='view-cotizaciones'&&keyboard.writes===0,'Ctrl+K, búsqueda y Enter deben abrir Cotizaciones sin escrituras');
  fs.writeFileSync(path.join(out,'teclado-visible.png'),(await win.webContents.capturePage()).toPNG());
  const result={passed:true,fixture:'Datos sintéticos y perfil temporal; sin sesión real ni escrituras',checks};
- fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(result,null,2));
+ fs.writeFileSync(path.join(out,'navegacion-'+process.platform+'-'+targetArch+'.json'),JSON.stringify({...result,targetArch,hostArch:process.arch,nativeLaunchTested:targetArch===process.arch},null,2));
  return {passed:true,viewsChecked:checks.length,screenshots:['gestion-inicio.png','gestion-proveedores.png','empleados-visible.png','reportes-visible.png','atencion-visible.png','decisiones-visible.png','gestion-avanzada.png','inventario-avanzado.png']};
  }catch(error){throw new Error('Navegación en '+phase+': '+(error.stack||error));}
 }

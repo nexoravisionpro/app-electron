@@ -1,8 +1,8 @@
 const {app}=require('electron'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),archive=fs.readFileSync(path.join(root,'packaged-app-path.txt'),'utf8').trim();
+const root=path.resolve(__dirname,'..'),archive=fs.readFileSync(path.join(root,'packaged-app-path.txt'),'utf8').trim(),targetArch=process.env.COREPOINT_ARTIFACT_ARCH||process.arch;
 app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'corepoint-ci-')));app.disableHardwareAcceleration();
 let ended=false;const errors=[];
-function finish(code,info){if(ended)return;ended=true;try{fs.mkdirSync(path.join(root,'dist'),{recursive:true});fs.writeFileSync(path.join(root,'dist','smoke-result-'+process.platform+'-'+process.arch+'.json'),JSON.stringify({exitCode:code,...info},null,2));}catch(_){}console.log(JSON.stringify(info));app.exit(code)}
+function finish(code,info){if(ended)return;ended=true;try{fs.mkdirSync(path.join(root,'dist'),{recursive:true});fs.writeFileSync(path.join(root,'dist','smoke-result-'+process.platform+'-'+targetArch+'.json'),JSON.stringify({exitCode:code,targetArch,hostArch:process.arch,nativeLaunchTested:targetArch===process.arch,...info},null,2));}catch(_){}console.log(JSON.stringify(info));app.exit(code)}
 setTimeout(()=>finish(1,{error:'Tiempo de arranque excedido'}),120000).unref();
 app.on('browser-window-created',(_,win)=>{
  win.hide();
@@ -31,8 +31,8 @@ app.on('browser-window-created',(_,win)=>{
    if(!pdf.subarray(0,4).equals(Buffer.from('%PDF')))throw Error('El PDF empaquetado no es válido');
    const navigation=await require('./check-navigation.cjs').checkNavigation(win,path.join(root,'dist'));
    if(errors.length)throw Error('Errores al navegar: '+errors.join(' | '));
-   const report={startupPassed:true,state,pdfGenerated:true,pdfBytes:pdf.length,navigation,scope:'Arranque, PDF y navegación visible del código empaquetado. Perfil temporal y datos sintéticos; sin sesión real ni escrituras.'};
-   fs.writeFileSync(path.join(root,'dist','arranque-'+process.platform+'-'+process.arch+'.json'),JSON.stringify(report,null,2));finish(0,report);
+   const report={startupPassed:true,targetArch,hostArch:process.arch,nativeLaunchTested:targetArch===process.arch,state,pdfGenerated:true,pdfBytes:pdf.length,navigation,scope:targetArch===process.arch?'Arranque nativo, PDF y navegación visible del código empaquetado con datos sintéticos.':'Código empaquetado probado en host Intel, PDF y navegación visibles. No se inició el binario ARM de forma nativa.'};
+   fs.writeFileSync(path.join(root,'dist','arranque-'+process.platform+'-'+targetArch+'.json'),JSON.stringify(report,null,2));finish(0,report);
   }catch(error){finish(1,{error:String(error),stack:error.stack,rendererErrors:errors})}
  });
 });
