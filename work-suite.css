@@ -24,3 +24,8 @@
 .cp-work-step-grid span{font-size:12px;font-weight:700}.cp-work-step-grid small{color:var(--text-secondary);overflow-wrap:anywhere;line-height:1.4}
 #cp-work-step-dialog{max-width:min(520px,96vw)}#cp-work-step-input label{display:grid;gap:8px;margin:14px 0}#cp-work-step-input input,#cp-work-step-input select,#cp-work-step-input textarea{width:100%}
 @media(max-width:680px){.cp-work-step-grid{grid-template-columns:1fr}}
+#sidebar-nav .sidebar-btn[hidden],#sidebar-nav .cp-operational-menu[hidden],#sidebar-nav #cp-ops7-list[hidden],#cp-work-normal-nav [hidden],#view-crm .crm-sidebar [hidden]{display:none!important}
+.cp-operational-menu{width:100%;min-width:0}
+#cp-ops7-list{display:grid;gap:3px;padding-left:12px}
+#cp-ops7-list .sidebar-btn{font-size:11px;min-height:36px}
+#sb-ops7[aria-expanded=true]{background:var(--accent-light);color:var(--accent)}

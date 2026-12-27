@@ -47,6 +47,11 @@ async function checkNavigation(win,out){
  assert(denied.open&&denied.message.includes('PIN incorrecto')&&denied.state==='error'&&!denied.button,'Un PIN incorrecto debe mostrar error visible y permitir otro intento');
  const admitted=await win.webContents.executeJavaScript(`(()=>{document.getElementById('cp-operator-pin').value='9876';document.getElementById('cp-operator-submit').click();return {open:document.getElementById('cp-operator-overlay').classList.contains('open'),required:window._cpOperatorRequired,actor:window.cpEnterpriseStatus().actor.id,writes:window.__qaWriteAttempts}})()`);
  assert(!admitted.open&&!admitted.required&&admitted.actor==='owner'&&admitted.writes===0,'El PIN válido debe cerrar el acceso y abrir la sesión sin escrituras remotas');
+ await new Promise(resolve=>setTimeout(resolve,80));
+ const operationalMenu=await win.webContents.executeJavaScript(`(()=>{const group=document.getElementById('sb-ops7'),list=document.getElementById('cp-ops7-list');const visible=!document.getElementById('cp-operational-menu').hidden&&getComputedStyle(group).display!=='none';group.click();return {visible,expanded:group.getAttribute('aria-expanded'),count:list.querySelectorAll('[data-work-top]').length,shown:[...list.querySelectorAll('[data-work-top]')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none').length}})()`);
+ assert.deepEqual(operationalMenu,{visible:true,expanded:'true',count:7,shown:7},'Los siete módulos deben ser visibles desde el menú después de ingresar');
+ fs.writeFileSync(path.join(out,'modulos-siete-visible.png'),(await win.webContents.capturePage()).toPNG());
+
  const checks=[];
  async function check(name,activate,screenshot){
   phase='vista '+name+' / '+activate.slice(0,90);
