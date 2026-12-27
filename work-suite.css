@@ -16,3 +16,11 @@
 .cp-work-domain-grid strong,.cp-work-domain-grid span,.cp-work-domain-grid small{display:block}
 .cp-work-domain-grid strong{font-size:21px}.cp-work-domain-grid span{font-weight:700;font-size:12px}.cp-work-domain-grid small{color:var(--text-secondary);margin-top:4px;line-height:1.4}
 @media(max-width:850px){.cp-work-domain-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cp-work-step-section{margin:18px 0;padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+.cp-work-step-section h3{margin:0 0 5px;font-size:16px}.cp-work-step-section p{font-size:12px;color:var(--text-secondary);margin:0 0 14px}
+.cp-work-step-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cp-work-step-grid button{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:70px;padding:12px;border:1px solid var(--border);border-radius:9px;text-align:left;background:var(--surface);color:var(--text-primary);cursor:pointer}
+.cp-work-step-grid button:hover,.cp-work-step-grid button:focus-visible{border-color:var(--accent);outline:2px solid var(--accent-light)}
+.cp-work-step-grid span{font-size:12px;font-weight:700}.cp-work-step-grid small{color:var(--text-secondary);overflow-wrap:anywhere;line-height:1.4}
+#cp-work-step-dialog{max-width:min(520px,96vw)}#cp-work-step-input label{display:grid;gap:8px;margin:14px 0}#cp-work-step-input input,#cp-work-step-input select,#cp-work-step-input textarea{width:100%}
+@media(max-width:680px){.cp-work-step-grid{grid-template-columns:1fr}}
