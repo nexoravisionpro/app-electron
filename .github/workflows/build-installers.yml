@@ -63,7 +63,7 @@ jobs:
             arch: x64
             command: --mac dmg --x64
           - platform: mac-apple-silicon
-            runner: macos-15
+            runner: macos-14
             arch: arm64
             command: --mac dmg --arm64
     defaults:
