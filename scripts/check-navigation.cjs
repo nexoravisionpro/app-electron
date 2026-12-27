@@ -27,8 +27,9 @@ async function checkNavigation(win,out){
    almacenes:[owned({id:'qa-warehouse',nombre:'Almacén de prueba',activo:true})],producto_existencias:[owned({id:'qa-stock',producto_id:1,almacen_id:'qa-warehouse',cantidad:5})],
    producto_stock_config:[owned({id:'qa-stock-config',producto_id:1,stock_minimo:8,stock_maximo:12,punto_reorden:8,stock_seguridad:2})],gastos:[expense],citas:[appointment]
   };
+  for(const m of window.CPWorkSuite.modules.slice(25)) rows.cp_work_records.push(owned({id:'qa-'+m.kind,kind:m.kind,title:m.title+' de prueba',party:'Cliente QA',contact:'',owner_name:'Operador QA',due_on:day,priority:'normal',status:'pendiente',description:'Expediente sintético',reference:'QA-OPERACIÓN',details:{},revision:1}));
   window.__qaWriteAttempts=0;
-  window.sb={auth:{getSession:async()=>({data:{session:null},error:null})},from(table){const filters=[];let cap=500,one=false;return {select(){return this},eq(k,v){filters.push(r=>r[k]===v);return this},gte(k,v){filters.push(r=>r[k]>=v);return this},lte(k,v){filters.push(r=>r[k]<=v);return this},lt(k,v){filters.push(r=>r[k]<v);return this},gt(k,v){filters.push(r=>r[k]>v);return this},order(){return this},limit(n){cap=n;return this},range(){return this},maybeSingle(){one=true;return this},then(resolve,reject){return Promise.resolve().then(()=>{const data=(rows[table]||[]).filter(r=>filters.every(f=>f(r))).slice(0,cap);return {data:one?(data[0]||null):data,error:null};}).then(resolve,reject)},insert(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},update(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},delete(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')}}},rpc(){window.__qaWriteAttempts++;throw Error('CI no permite operaciones de escritura')}};
+  window.sb={auth:{getSession:async()=>({data:{session:null},error:null})},from(table){const filters=[];let cap=500,one=false;return {select(){return this},eq(k,v){filters.push(r=>r[k]===v);return this},gte(k,v){filters.push(r=>r[k]>=v);return this},lte(k,v){filters.push(r=>r[k]<=v);return this},lt(k,v){filters.push(r=>r[k]<v);return this},gt(k,v){filters.push(r=>r[k]>v);return this},order(){return this},limit(n){cap=n;return this},range(){return this},maybeSingle(){one=true;return this},then(resolve,reject){return Promise.resolve().then(()=>{const data=(rows[table]||[]).filter(r=>filters.every(f=>f(r))).slice(0,cap);return {data:one?(data[0]||null):data,error:null};}).then(resolve,reject)},insert(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},update(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')},delete(){window.__qaWriteAttempts++;throw Error('CI no permite escrituras')}}},rpc(name,params){if(name==='cp_work_step'){const row=rows.cp_work_records.find(r=>r.id===params.p_record_id);if(!row||row.revision!==params.p_expected_revision)return Promise.resolve({data:null,error:{message:'Revisión incorrecta'}});row.details={...row.details,[params.p_step]:params.p_value};row.revision++;return Promise.resolve({data:{...row},error:null})}window.__qaWriteAttempts++;throw Error('CI no permite operaciones de escritura')}};
   window._currentUserId=u;window._cfgNegocio={nombreNegocio:'Negocio de prueba · QA'};
   document.querySelector('.nav-title').textContent='Negocio de prueba · QA';
   ['login-overlay','section-pass-overlay','cp-operator-overlay','splash','welcome-premium'].forEach(id=>{const e=document.getElementById(id);if(e){e.style.display='none';e.classList.remove('open');}});
@@ -100,7 +101,26 @@ async function checkNavigation(win,out){
  await check('crm',`document.querySelector('[data-work-kind=prospectos]').click();`,'crm-prospectos.png');
  await new Promise(resolve=>setTimeout(resolve,200));
  assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Prospecto de prueba')`),'Prospectos debe mostrar registros reales de la cuenta');
- assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===25`),'Los 25 módulos deben estar visibles para el dueño');
+ assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===32`),'Los 32 módulos deben estar visibles para el dueño');
+ phase='siete módulos operativos';
+ for(const kind of ['pedidos_clientes','reposicion','devoluciones_operativas','rutas_reparto','lotes_calidad','turnos_produccion','seguimiento_servicio']){
+  await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=${kind}]').click()`);
+  await new Promise(resolve=>setTimeout(resolve,140));
+  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-action=new]').click();const count=document.querySelectorAll('#cp-work-form-fields [name]').length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count,buttons:document.querySelectorAll('[data-work-kind=${kind}]').length}})()`);
+  assert(checks.title&&checks.count===16&&checks.buttons===1,kind+' debe ofrecer ocho datos y acceso desde el panel');
+  assert(await win.webContents.executeJavaScript(`!document.getElementById('sb-${kind}').hidden`),kind+' debe aparecer en el menú principal');
+  await win.webContents.executeJavaScript(`document.querySelector('[data-work-record=qa-${kind}]').click()`);
+  const actions=await win.webContents.executeJavaScript(`document.querySelectorAll('#cp-work-detail [data-work-step]').length`);
+  assert.equal(actions,8,kind+' debe ofrecer ocho funciones en el expediente');
+ }
+ phase='guardar paso operativo';
+ await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-kind=pedidos_clientes]').click();})()`);
+ await new Promise(resolve=>setTimeout(resolve,150));
+ const before=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-record=qa-pedidos_clientes]').click();document.querySelector('[data-work-step=sku]').click();const dialog=document.getElementById('cp-work-step-dialog');dialog.querySelector('[name=sku]').value='QA-SKU-01';dialog.querySelector('button[type=submit]').click();return {open:dialog.open,step:dialog.dataset.key}})()`);
+ assert(before.open&&before.step==='sku','El paso debe abrir un formulario y poder guardarse');
+ await new Promise(resolve=>setTimeout(resolve,250));
+ const after=await win.webContents.executeJavaScript(`({open:document.getElementById('cp-work-step-dialog').open,history:document.getElementById('cp-work-detail').textContent.includes('QA-SKU-01'),writes:window.__qaWriteAttempts})`);
+ assert(!after.open&&after.history&&after.writes===0,'El paso debe guardarse y mostrarse sin escrituras remotas en CI');
  phase='módulos nuevos';
  for(const kind of ['contratos','auditorias','capacitaciones']){
   await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=${kind}]').click()`);

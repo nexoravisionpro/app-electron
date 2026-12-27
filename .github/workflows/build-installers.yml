@@ -87,6 +87,16 @@ jobs:
         run: npx electron-builder ${{ matrix.command }} --publish never
       - name: Verify packaged content and installer
         run: node scripts/verify-installer.cjs
+      - name: Install Windows package into temporary directory
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem dist -Filter '*.exe' | Select-Object -First 1).FullName
+          $target = Join-Path $env:RUNNER_TEMP 'CorePoint-QA-Install'
+          $process = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$target") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "El instalador salió con código $($process.ExitCode)" }
+          if (-not (Test-Path (Join-Path $target 'CorePoint.exe'))) { throw 'La instalación no dejó CorePoint.exe en la carpeta de destino' }
+          Write-Output 'WINDOWS_INSTALL_OK'
       - name: Verify Mac disk image and local signature
         if: runner.os == 'macOS'
         run: |
@@ -172,6 +182,7 @@ jobs:
               '', `Fuente: ${context.sha}`, '',
               'Windows x64, Mac Intel x64 y Mac Apple Silicon arm64. Se adjuntan sumas SHA-256 y reportes de arranque y navegación.',
               'Mac: imagen de disco verificada y aplicación firmada localmente (ad hoc) con validación codesign --verify --deep --strict. Sin certificado Developer ID ni notarización.',
+              'Windows: instalador NSIS comprobado con instalación temporal. Sin certificado Authenticode de editor: Windows puede mostrar SmartScreen. Verifica la suma SHA-256 del archivo antes de elegir Más información > Ejecutar de todas formas. No desactives la protección de Windows.',
               'Al instalar en Mac, usa la opción de Privacidad y seguridad > Abrir de todas formas si macOS la ofrece. Si aparece que la app está dañada, no fuerces la apertura: reporta el error.',
               'Versión pública de prueba: queda pendiente la validación comercial completa en los dispositivos del negocio. No es una actualización estable.',
               '', ...installers.map(asset => `- ${asset.name} (${asset.size} bytes)`),
