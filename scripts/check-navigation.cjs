@@ -107,12 +107,27 @@ async function checkNavigation(win,out){
  await new Promise(resolve=>setTimeout(resolve,200));
  assert(await win.webContents.executeJavaScript(`document.getElementById('cp-work-list').textContent.includes('Prospecto de prueba')`),'Prospectos debe mostrar registros reales de la cuenta');
  assert(await win.webContents.executeJavaScript(`document.querySelectorAll('[data-work-kind]:not([hidden])').length===32`),'Los 32 módulos deben estar visibles para el dueño');
+ phase='captura de mantenimiento';
+ await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=mantenimiento]').click()`);
+ await new Promise(resolve=>setTimeout(resolve,160));
+ const preview=await win.webContents.executeJavaScript(`(()=>{
+  document.querySelector('[data-work-action=new]').click();
+  const form=document.getElementById('cp-work-form');
+  for(const [key,value] of Object.entries({equipment:'Telar industrial · TL-04',type:'Preventivo',title:'Lubricación y ajuste de tensión',location:'Planta 1 · Tejido',owner_name:'Equipo técnico',performed_on:'2026-12-15',frequency:'30',hours:'3',rate:'250',parts:'420',downtime:'4'})){
+   const node=form.elements.namedItem(key);node.value=value;node.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  return {day:form.elements.namedItem('due_on').value,cost:document.getElementById('cp-entry-metrics').innerText,valid:form.checkValidity()};
+ })()`);
+ assert(preview.day==='2027-01-14'&&preview.cost.replace(/[^0-9]/g,'').includes('117000')&&preview.valid,'Fecha y costo de mantenimiento '+JSON.stringify(preview));
+ await new Promise(resolve=>setTimeout(resolve,200));
+ fs.writeFileSync(path.join(out,'captura-mantenimiento.png'),(await win.webContents.capturePage()).toPNG());
+ await win.webContents.executeJavaScript(`document.querySelector('[data-work-action=cancel]').click()`);
  phase='siete módulos operativos';
  for(const kind of ['pedidos_clientes','reposicion','devoluciones_operativas','rutas_reparto','lotes_calidad','turnos_produccion','seguimiento_servicio']){
   await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=${kind}]').click()`);
   await new Promise(resolve=>setTimeout(resolve,140));
-  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-action=new]').click();const count=document.querySelectorAll('#cp-work-form-fields [name]').length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count,buttons:document.querySelectorAll('[data-work-kind=${kind}]').length}})()`);
-  assert(checks.title&&checks.count===8&&checks.buttons===1,kind+' debe crear un expediente y aparecer en el panel');
+  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-action=new]').click();const count=window.CPWorkSuite.byKind['${kind}'].fields.filter(f=>!document.getElementById('cp-work-form').elements.namedItem(f.key)).length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count,buttons:document.querySelectorAll('[data-work-kind=${kind}]').length}})()`);
+  assert(checks.title&&checks.count===0&&checks.buttons===1,kind+' debe crear un expediente y aparecer en el panel');
   assert(await win.webContents.executeJavaScript(`!document.getElementById('sb-${kind}').hidden`),kind+' debe aparecer en el menú principal');
   await win.webContents.executeJavaScript(`document.querySelector('[data-work-record=qa-${kind}]').click()`);
   const actions=await win.webContents.executeJavaScript(`document.querySelectorAll('#cp-work-detail [data-work-step]').length`);
@@ -130,8 +145,8 @@ async function checkNavigation(win,out){
  for(const kind of ['contratos','auditorias','capacitaciones']){
   await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=${kind}]').click()`);
   await new Promise(resolve=>setTimeout(resolve,150));
-  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-action=new]').click();const count=document.querySelectorAll('#cp-work-form-fields [name]').length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count,reports:document.querySelectorAll('#cp-work-domain [data-work-report]').length}})()`);
-  assert(checks.title&&checks.count===14,kind+' debe abrir seis campos propios y ocho generales');
+  const checks=await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-action=new]').click();const count=window.CPWorkSuite.byKind['${kind}'].fields.filter(f=>!document.getElementById('cp-work-form').elements.namedItem(f.key)).length;document.querySelector('[data-work-action=cancel]').click();return {title:document.getElementById('cp-work-title').textContent,count,reports:document.querySelectorAll('#cp-work-domain [data-work-report]').length}})()`);
+  assert(checks.title&&checks.count===0,kind+' debe incluir todos los datos de su operación');
   assert.equal(checks.reports,7,kind+' debe ofrecer seis vistas y el regreso al listado');
  }
  await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=contratos]').click()`);
