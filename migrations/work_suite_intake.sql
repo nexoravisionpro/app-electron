@@ -45,17 +45,17 @@ begin
  foreach k in array v_keys loop
   v_value:=btrim(coalesce(p_data->'steps'->>k,''));
   if v_value=coalesce(v_row->'details'->>k,'') then continue; end if;
-  if k='suggested' and (v_row->'details'->>k)::numeric=nullif(v_value,'')::numeric then continue; end if;
+  if k='suggested' and nullif(v_row->'details'->>k,'')::numeric=nullif(v_value,'')::numeric then continue; end if;
   if v_value='' then raise exception 'Un paso guardado no se puede borrar'; end if;
   v_row:=public.cp_work_step((v_row->>'id')::uuid,(v_row->>'revision')::integer,k,v_value);
  end loop;
  v_old:=v_row->'details';
  if p_data->>'kind'='reposicion' and ((v_old->>'minimum') is null or (v_old->>'observed') is null
-  or (v_old->>'suggested')::numeric is distinct from greatest(0,(v_old->>'minimum')::numeric-(v_old->>'observed')::numeric)) then
+  or nullif(v_old->>'suggested','')::numeric is distinct from greatest(0,nullif(v_old->>'minimum','')::numeric-nullif(v_old->>'observed','')::numeric)) then
   raise exception 'Verifica el mínimo y la existencia observada';
- elsif (v_old->>'picked_qty')::numeric > (v_old->>'quantity')::numeric
-  or (v_old->>'scrap_qty')::numeric > (v_old->>'actual_qty')::numeric
-  or (v_old->>'defects')::numeric > (v_old->>'sample_size')::numeric then
+ elsif nullif(v_old->>'picked_qty','')::numeric > nullif(v_old->>'quantity','')::numeric
+  or nullif(v_old->>'scrap_qty','')::numeric > nullif(v_old->>'actual_qty','')::numeric
+  or nullif(v_old->>'defects','')::numeric > nullif(v_old->>'sample_size','')::numeric then
   raise exception 'Las cantidades no corresponden al expediente';
  elsif v_old->>'arrival_on' < v_old->>'departure_on' then
   raise exception 'La llegada debe ser posterior o igual a la salida';
