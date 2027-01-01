@@ -26,8 +26,14 @@ function createWindow() {
     height: 800,
     webPreferences: {
       preload: path.join(__dirname,'preload.cjs'),
-      nodeIntegration: true
+      nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true
     }
+  })
+  win.webContents.on('will-navigate',event=>event.preventDefault())
+  win.webContents.on('will-attach-webview',event=>event.preventDefault())
+  win.webContents.on('did-create-window',child=>{
+    child.webContents.on('will-navigate',event=>event.preventDefault())
+    child.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^mailto:[^\r\n]{1,8000}$/i.test(url) || /^https:\/\/wa\.me\/\d{10,15}(?:\?text=[^\r\n]*)?$/i.test(url)) {
@@ -38,12 +44,21 @@ function createWindow() {
       shell.openExternal(url).catch(() => {})
       return { action: 'deny' }
     }
-    return { action: 'allow' }
+    // La impresión de etiquetas y tickets usa un documento local en blanco.
+    if (url==='about:blank'||url==='') return {action:'allow',overrideBrowserWindowOptions:{webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}}}
+    return {action:'deny'}
   })
   win.loadFile(path.join(__dirname, 'Facture01.html'))
 }
 
-app.whenReady().then(createWindow)
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance',()=>{
+    const window=BrowserWindow.getAllWindows()[0]
+    if(window){ if(window.isMinimized()) window.restore(); window.focus() }
+  })
+  app.whenReady().then(createWindow)
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
