@@ -149,6 +149,29 @@ async function checkNavigation(win,out){
   const actions=await win.webContents.executeJavaScript(`document.querySelectorAll('#cp-work-detail [data-work-step]').length`);
   assert.equal(actions,8,kind+' debe ofrecer ocho funciones en el expediente');
  }
+ phase='programar ruta y revisar el mapa';
+ await win.webContents.executeJavaScript(`document.querySelector('[data-work-kind=rutas_reparto]').click()`);
+ await new Promise(resolve=>setTimeout(resolve,150));
+ const routeCheck=await win.webContents.executeJavaScript(`(()=>{
+   const visible=!document.getElementById('cp-follow').hidden;
+   document.querySelector('[data-work-action=new]').click();
+   const form=document.getElementById('cp-work-form');
+   form.elements.namedItem('origin').value='San Francisco del Rincón, Guanajuato';
+   form.elements.namedItem('destination').value='León, Guanajuato';
+   const canvas=form.querySelector('.rt-map');
+   form.querySelector('[data-draw]').click();
+   const rect=canvas.getBoundingClientRect();
+   for(const [dx,dy] of [[0.28,0.70],[0.46,0.6],[0.66,0.37]]){
+    const args={clientX:rect.left+rect.width*dx,clientY:rect.top+rect.height*dy};
+    canvas.onpointerdown({target:canvas,clientX:args.clientX,clientY:args.clientY,pointerId:-1});
+    canvas.onpointerup(args);
+   }
+   return {visible,points:canvas.querySelectorAll('circle').length,select:!!form.querySelector('.rt-device'),link:typeof window.cpRoutes?.gps==='function'};
+ })()`);
+ assert(routeCheck.visible&&routeCheck.points===2&&routeCheck.select&&routeCheck.link,'Mapa, recorrido manual y vínculo de unidad '+JSON.stringify(routeCheck));
+ await win.webContents.executeJavaScript(`document.querySelector('[data-work-action=cancel]').click();document.getElementById('cp-follow').click()`);
+ assert(await win.webContents.executeJavaScript(`!!document.querySelector('.rt-follow[open] .rt-live')`),'Seguimiento visible');
+ await win.webContents.executeJavaScript(`document.querySelector('.rt-follow [data-stop]').click()`);
  phase='guardar paso operativo';
  await win.webContents.executeJavaScript(`(()=>{document.querySelector('[data-work-kind=pedidos_clientes]').click();})()`);
  await new Promise(resolve=>setTimeout(resolve,150));
