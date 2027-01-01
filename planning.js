@@ -205,7 +205,7 @@
     if(state.tab==='assets' && (!data.name?.trim() || Number(data.cost)<=Number(data.salvage) || Number(data.useful_months)<1)) return fail('Revisa nombre, costo de adquisición y vida útil estimada.');
     command(({assets:'asset.save',recipes:'recipe.save',plans:'plan.create'})[state.tab],id,data,form.querySelector('[type="submit"]'));
   };
-  list.onclick=event=>{
+  list.onclick=async event=>{
     const suggest=event.target.closest('[data-suggest]');
     if(suggest) {if(typeof window.cpOpenManagement==='function') window.cpOpenManagement('stock');return;}
     const edit=event.target.closest('[data-edit]');
@@ -213,7 +213,7 @@
     const retire=event.target.closest('[data-retire]');
     if(retire) {
       const row=state.assets.find(r=>r.id===retire.dataset.retire);
-      const reason=prompt('Motivo del retiro del activo');
+      const reason=await cpAsk('Motivo del retiro del activo');
       if(reason?.trim()) command('asset.retire',row.id,{revision:row.revision,reason:reason.trim()},retire);
     }
     const finish=event.target.closest('[data-finish]');

@@ -4389,7 +4389,7 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
               <svg class="faq-arrow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div class="faq-a">
-              El <strong>respaldo JSON</strong> guarda toda tu configuración del sistema (colores, PIN, preferencias). Es útil si vas a cambiar de dispositivo o de navegador y quieres que todo se vea igual. Para restaurarlo, usa el botón <em>"Importar JSON"</em> y selecciona el archivo que descargaste antes. Nota: esto solo restaura la configuración visual, no las ventas — esas están en la nube.
+              El JSON conserva preferencias sin PIN y una copia de las ventas y productos cargados. La importación aplica únicamente las preferencias. Para exportar los registros en la nube usa Puesta en marcha.
             </div>
           </div>
 
@@ -4402,7 +4402,7 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
               <svg class="faq-arrow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div class="faq-a">
-              El PIN de 4 dígitos protege la sección del balance de ingresos del Dashboard para que no cualquiera que use el dispositivo pueda ver el total de dinero. El PIN predeterminado es <strong>1234</strong> — se recomienda cambiarlo. Para cambiarlo, ve al apartado <em>"PIN de seguridad"</em> aquí en Configuración, ingresa el PIN actual y luego el nuevo dos veces para confirmarlo.
+              El PIN de propietario protege tu perfil y el balance. Defínelo en el primer acceso y cámbialo en Configuración.
             </div>
           </div>
 
@@ -4412,7 +4412,7 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
               <svg class="faq-arrow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div class="faq-a">
-              Si olvidaste el PIN, puedes usar el botón <em>"Restablecer configuración del negocio"</em> al final de esta Configuración (en la Zona de peligro). Esto restablece el PIN al valor predeterminado <strong>1234</strong>. Ten en cuenta que también se borrarán el nombre, RFC, logo y demás ajustes de tu cuenta en <strong>todos tus dispositivos</strong> (ahora se guardan en la nube), pero tus ventas e inventario no se afectan.
+              Selecciona Propietario y pulsa Olvidé mi PIN. La contraseña de tu cuenta permite definir uno nuevo.
             </div>
           </div>
 
@@ -4585,31 +4585,12 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
         </div>
         <div>
           <div class="config-section-title">PIN de seguridad</div>
-          <div class="config-section-sub">Protege el balance de ingresos</div>
+          <div class="config-section-sub">Protege el perfil de propietario y el balance de ingresos</div>
         </div>
       </div>
       <div class="config-body" style="align-items:center;">
-        <div class="pin-step" id="pin-step-label"><strong>Paso 1:</strong> Ingresa tu PIN actual</div>
-        <div class="pin-dots" id="pin-dots">
-          <div class="pin-dot" id="pd0"></div>
-          <div class="pin-dot" id="pd1"></div>
-          <div class="pin-dot" id="pd2"></div>
-          <div class="pin-dot" id="pd3"></div>
-        </div>
-        <div class="pin-pad" id="pin-pad">
-          <button class="pin-key" onclick="pinKey('1')">1</button>
-          <button class="pin-key" onclick="pinKey('2')">2</button>
-          <button class="pin-key" onclick="pinKey('3')">3</button>
-          <button class="pin-key" onclick="pinKey('4')">4</button>
-          <button class="pin-key" onclick="pinKey('5')">5</button>
-          <button class="pin-key" onclick="pinKey('6')">6</button>
-          <button class="pin-key" onclick="pinKey('7')">7</button>
-          <button class="pin-key" onclick="pinKey('8')">8</button>
-          <button class="pin-key" onclick="pinKey('9')">9</button>
-          <button class="pin-key" style="visibility:hidden;"></button>
-          <button class="pin-key" onclick="pinKey('0')">0</button>
-          <button class="pin-key del" onclick="pinDel()">⌫</button>
-        </div>
+        <button class="btn-secondary" type="button" onclick="cpChangeOwnerPin()">Cambiar PIN de propietario</button>
+        <small>Usa de 4 a 6 dígitos. Si lo olvidaste, selecciona tu perfil y verifica tu contraseña.</small>
       </div>
     </div>
 
@@ -4636,11 +4617,11 @@ nav.topnav { box-shadow: 0 2px 14px rgba(17,31,53,.04); }
           </button>
           <button class="export-btn" onclick="exportarJSON()">
             <div class="export-btn-icon purple"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>
-            <div><div class="export-btn-label">Exportar JSON completo</div><div class="export-btn-sub">Respaldo total del sistema</div></div>
+            <div><div class="export-btn-label">Exportar preferencias y datos cargados</div><div class="export-btn-sub">Configuración sin PIN, ventas y catálogo cargados</div></div>
           </button>
           <button class="export-btn" onclick="document.getElementById('import-json-input').click()">
             <div class="export-btn-icon amber"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg></div>
-            <div><div class="export-btn-label">Importar JSON</div><div class="export-btn-sub">Restaurar desde respaldo</div></div>
+            <div><div class="export-btn-label">Importar JSON</div><div class="export-btn-sub">Aplicar solo las preferencias del negocio</div></div>
           </button>
         </div>
         <input type="file" id="import-json-input" accept=".json" style="display:none;" onchange="importarJSON(event)">
@@ -6381,7 +6362,7 @@ let _catalogoCompleto = false;
 let productosSeleccionados = [];
 let movimientos            = [];
 let metodoPago             = 'efectivo';
-const PIN_ADMIN            = "1234";
+
 
 // ── Estado de edición ──────────────────────────────────────────────────────────
 let editingProductId = null; // ID del producto que está siendo editado
@@ -7520,8 +7501,8 @@ function toggleVarAttr(nombre) {
   renderVarTable();
 }
 
-function agregarAtributoPersonalizado() {
-  const nombre = (prompt('Nombre del atributo (ej. Material, Sabor, Voltaje):') || '').trim();
+async function agregarAtributoPersonalizado() {
+  const nombre = (await cpAsk('Nombre del atributo (ej. Material, Sabor, Voltaje):') || '').trim();
   if (!nombre) return;
   if (!varAtributosActivos.includes(nombre)) varAtributosActivos.push(nombre);
   renderVarAttrChips();
@@ -8908,10 +8889,10 @@ function quitarProductoSeleccionado(id) {
 document.getElementById('btn-secreto').setAttribute('tabindex', '0');
 document.getElementById('btn-secreto').setAttribute('role', 'button');
 document.getElementById('btn-secreto').setAttribute('aria-label', 'Ver balance (requiere PIN)');
-function revelarBalanceSecreto() {
+async function revelarBalanceSecreto() {
   if (_historialEstado !== 'listo') { showToast('Carga el historial completo antes de consultar los ingresos.', 'error'); return; }
-  const pin = prompt('Autorización requerida — Ingresa el PIN:');
-  if (pin === PIN_ADMIN) {
+  const pin = await cpAsk('PIN del propietario', '', 'password');
+  if (pin && await window.cpOwnerPinMatches(pin)) {
     const totalDiaUI = document.getElementById('total-dia');
     totalDiaUI.innerText = `$${totalAcumulado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
     totalDiaUI.classList.remove('balance-censored');
@@ -9708,7 +9689,7 @@ function aplicarConfigAlDOM() {
   if (cfg.colorMode) applyColorMode(cfg.colorMode, false);
 
   // PIN
-  window._PIN_ADMIN = cfg.pin || null;
+  window._PIN_ADMIN = cfg.pin ? String(cfg.pin) : null;
 }
 
 // ── Negocio ──────────────────────────────────────────
@@ -9803,70 +9784,18 @@ async function setColorMode(mode) {
 }
 
 // ── PIN ───────────────────────────────────────────────
-let _pinBuffer    = '';
-let _pinStep      = 'verificar'; // 'verificar' | 'nuevo' | 'confirmar'
-let _pinNuevo     = '';
-
-function pinKey(digit) {
-  if (_pinBuffer.length >= 4) return;
-  _pinBuffer += digit;
-  actualizarPinDots();
-  if (_pinBuffer.length === 4) setTimeout(evaluarPin, 180);
-}
-
-function pinDel() {
-  _pinBuffer = _pinBuffer.slice(0, -1);
-  actualizarPinDots();
-}
-
-function actualizarPinDots() {
-  for (let i = 0; i < 4; i++) {
-    document.getElementById(`pd${i}`)?.classList.toggle('filled', i < _pinBuffer.length);
-  }
-}
-
-async function evaluarPin() {
-  const pinActual = window._PIN_ADMIN || PIN_ADMIN;
-  if (_pinStep === 'verificar') {
-    if (_pinBuffer === pinActual) {
-      _pinStep  = 'nuevo';
-      _pinBuffer = '';
-      actualizarPinDots();
-      document.getElementById('pin-step-label').innerHTML = '<strong>Paso 2:</strong> Ingresa tu nuevo PIN';
-      showToast('PIN correcto — ingresa el nuevo', 'success');
-    } else {
-      sacudirPin();
-    }
-  } else if (_pinStep === 'nuevo') {
-    _pinNuevo  = _pinBuffer;
-    _pinStep   = 'confirmar';
-    _pinBuffer = '';
-    actualizarPinDots();
-    document.getElementById('pin-step-label').innerHTML = '<strong>Paso 3:</strong> Confirma tu nuevo PIN';
-  } else if (_pinStep === 'confirmar') {
-    if (_pinBuffer === _pinNuevo) {
-      const pinConfirmado=_pinNuevo;
-      if(await guardarConfigLocal({ pin: pinConfirmado })){window._PIN_ADMIN=pinConfirmado;showToast('PIN actualizado correctamente', 'success');}
-      resetPinFlow();
-    } else {
-      showToast('Los PINs no coinciden — inténtalo de nuevo', 'error');
-      sacudirPin();
-    }
-  }
-}
-
-function sacudirPin() {
-  const pad = document.getElementById('pin-pad');
-  pad.style.animation = 'none';
-  pad.offsetHeight;
-  pad.style.animation = 'shake 0.4s ease';
-  setTimeout(() => { pad.style.animation = ''; _pinBuffer = ''; actualizarPinDots(); }, 450);
-}
-
-function resetPinFlow() {
-  _pinBuffer = ''; _pinStep = 'verificar'; _pinNuevo = '';
-  actualizarPinDots();
-  document.getElementById('pin-step-label').innerHTML = '<strong>Paso 1:</strong> Ingresa tu PIN actual';
+async function cpChangeOwnerPin(){
+  if(!window.cpOwnerAccess())return;
+  const uid=window._currentUserId;
+  const current=await cpAsk('PIN actual del propietario','','password');
+  if(!current)return;
+  if(!await cpOwnerPinMatches(current))return showToast('PIN incorrecto','error');
+  const pin=await cpAsk('Nuevo PIN de 4 a 6 dígitos','','password');
+  if(!pin)return;
+  if(pin!==await cpAsk('Confirma el nuevo PIN','','password'))return showToast('Los PIN no coinciden','error');
+  if(!cpOwnerAccess()||window._currentUserId!==uid)return;
+  if(await cpStoreOwnerPin(pin))showToast('PIN actualizado','success');
+  else showToast('Evita secuencias o dígitos repetidos y revisa la conexión.','error');
 }
 
 // ── Exportar ──────────────────────────────────────────
@@ -9893,10 +9822,11 @@ function exportarCSV(tipo) {
 }
 
 function exportarJSON() {
+  if(!window.cpOwnerAccess())return;
   const payload = {
     exportado: new Date().toISOString(),
     version: '1.0',
-    config: cargarConfig(),
+    config: cpSafePreferences(cargarConfig()),
     ventas: baseDeDatosLocal,
     productos: catalogoProductos,
   };
@@ -9905,13 +9835,20 @@ function exportarJSON() {
 }
 
 function importarJSON(e) {
+  if(!window.cpOwnerAccess())return;
+  const account=window._currentUserId;
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async ev => {
     try {
       const data = JSON.parse(ev.target.result);
-      if (data.config) { if (!(await guardarConfigLocal(data.config))) throw new Error('No se confirmó la configuración'); aplicarConfigAlDOM(); }
+      if(account!==window._currentUserId||!cpOwnerAccess())return;
+      const config=cpSafePreferences(data.config);
+      if(!Object.keys(config).length)throw Error('Configuración ausente');
+      if(!confirm('¿Aplicar los datos del negocio y sus preferencias? Se conservan tu PIN, ventas y productos.'))return;
+      if(!await guardarConfigLocal(config))return;
+      aplicarConfigAlDOM();
       showToast('Configuración restaurada desde respaldo', 'success');
     } catch(_) {
       showToast('Archivo JSON inválido', 'error');
@@ -9938,7 +9875,8 @@ async function limpiarConfigLocal() {
     return;
   }
   window._cfgNegocio = {};
-  resetPinFlow();
+  window._PIN_ADMIN=null;
+  window.cpOpenOperatorModal(true);
   document.querySelector('.nav-title').textContent = 'CorePoint';
   showToast('Configuración del negocio eliminada', 'default');
 }
@@ -12218,6 +12156,7 @@ setTimeout(function() {
     window._currentUserEmail = user.email || '';
     window._currentUserId    = user.id;
     window.cpPortalSync?.();
+    window.cpRefreshService?.();
 
     // Bienvenida premium — se dispara PRIMERO y de forma independiente,
     // para que ningún error en las cargas de datos de abajo pueda
@@ -12252,7 +12191,11 @@ setTimeout(function() {
         if (activateButton) activateButton.disabled = !_cfgCargada;
         if (retryButton) retryButton.hidden = _cfgCargada;
         if (help) help.textContent = _cfgCargada ? 'Elige tu perfil e ingresa el PIN para continuar.' : 'No se pudo verificar la configuración. Comprueba tu conexión y vuelve a intentar.';
-        if (_cfgCargada) document.getElementById('cp-operator-select')?.focus();
+        if (_cfgCargada) {
+      const select=document.getElementById('cp-operator-select');
+      if(!window._PIN_ADMIN&&select){select.value='owner';window.cpPrepareOperatorLogin?.();}
+      else select?.focus();
+    }
       }, error => {
         clearTimeout(loadingTimer);
         console.error('Error al cargar configuración:', error);
@@ -12291,7 +12234,11 @@ setTimeout(function() {
     if (submit) submit.disabled = !_cfgCargada;
     if (button) { button.disabled = false; button.hidden = _cfgCargada; }
     if (help) help.textContent = _cfgCargada ? 'Elige tu perfil e ingresa el PIN para continuar.' : 'No se pudo verificar la configuración. Comprueba tu conexión y vuelve a intentar.';
-    if (_cfgCargada) document.getElementById('cp-operator-select')?.focus();
+    if (_cfgCargada) {
+      const select=document.getElementById('cp-operator-select');
+      if(!window._PIN_ADMIN&&select){select.value='owner';window.cpPrepareOperatorLogin?.();}
+      else select?.focus();
+    }
   };
 
   function limpiarDatosEnMemoria() {
@@ -12380,6 +12327,7 @@ setTimeout(function() {
     window._currentUserEmail = null;
     window._currentUserId    = null;
     window.cpPortalReset?.();
+    window.cpClearService?.();
     if (typeof seccionesDesbloqueadas !== 'undefined') seccionesDesbloqueadas.clear();
     emailInp.value  = '';
     passInp.value   = '';
@@ -12515,10 +12463,10 @@ setTimeout(function() {
     panel.hidden = !panel.hidden;
     renderParkedCarts();
   };
-  window.cpParkCurrentCart = function () {
+  window.cpParkCurrentCart = async function () {
     syncCartUser();
     if (!window._currentUserId || !carritoCobro.length) return showToast('Agrega productos antes de guardar el carrito', 'error');
-    const label = prompt('Nombre del carrito', 'Cliente en espera');
+    const label = await cpAsk('Nombre del carrito', 'Cliente en espera');
     if (label === null) return;
     const saved = parkedCarts();
     if (saved.length >= 10) return showToast('Hay diez carritos guardados. Recupera o elimina uno.', 'error');
@@ -15035,10 +14983,14 @@ to authenticated;`;
       ? 'Usa el PIN administrativo configurado para regresar al perfil de propietario.'
       : 'El PIN selecciona el operador. La cuenta compartida conserva su acceso a los datos.');
     var forgot = cpEl('cp-operator-forgot');
-    if (forgot) forgot.hidden = id !== 'owner';
+    if (forgot) {forgot.hidden = id !== 'owner';forgot.textContent=window._PIN_ADMIN?'Olvidé mi PIN de propietario':'Crear mi PIN de propietario';}
     cpToggleOwnerRecovery(false);
     var pin = cpEl('cp-operator-pin');
     if (pin) pin.value = '';
+    if(id==='owner'&&_cfgCargada&&!window._PIN_ADMIN){
+      cpOperatorFeedback('Primer acceso. Define tu PIN con la contraseña de tu cuenta.');
+      cpToggleOwnerRecovery(true);
+    }
   }
 
   function cpToggleOwnerRecovery(show) {
@@ -15050,6 +15002,20 @@ to authenticated;`;
     else cpEl('cp-operator-pin')?.focus();
   }
 
+  window.cpOwnerPinMatches=async function(pin){
+    const stored=window._PIN_ADMIN, user=window._currentUserId;
+    if(!user||!stored||!pin||!_cfgCargada)return false;
+    const match=stored.startsWith('pbkdf2$')?await cpVerifyPin(pin,stored):String(pin)===stored;
+    return match&&user===window._currentUserId&&stored===window._PIN_ADMIN;
+  };
+  window.cpStoreOwnerPin=async function(pin){
+    const user=window._currentUserId;
+    if(!user||!/^\d{4,6}$/.test(pin)||pin==='1234'||/^(\d)\1+$/.test(pin)||['12345','123456','654321'].includes(pin))return false;
+    const hash=await cpHashPin(pin);
+    if(!hash.startsWith('pbkdf2$')||user!==window._currentUserId||!await guardarConfigLocal({pin:hash}))return false;
+    window._PIN_ADMIN=hash;
+    return true;
+  };
   async function cpRecoverOwnerPin() {
     if (cpEl('cp-operator-select')?.value !== 'owner' || !window._currentUserId || !_cfgCargada) {
       cpOperatorFeedback('Verifica primero la configuración del negocio.', 'error'); return;
@@ -15071,10 +15037,9 @@ to authenticated;`;
         cpOperatorFeedback('No se pudo verificar la contraseña de esta cuenta.', 'error'); return;
       }
       if (window._currentUserId !== userId) return;
-      if (!await guardarConfigLocal({ pin: pin })) {
-        cpOperatorFeedback('No se pudo guardar el nuevo PIN. Revisa la conexión e inténtalo de nuevo.', 'error'); return;
+      if (!await window.cpStoreOwnerPin(pin)) {
+        cpOperatorFeedback('Elige un PIN distinto de secuencias o dígitos repetidos y comprueba la conexión.', 'error'); return;
       }
-      window._PIN_ADMIN = pin;
       cpToggleOwnerRecovery(false);
       cpOperatorFeedback('PIN actualizado. Escríbelo arriba para entrar.');
     } catch (error) {
@@ -15098,6 +15063,7 @@ to authenticated;`;
     if (!id) { cpOperatorFeedback('Selecciona un operador.', 'error'); cpEl('cp-operator-select')?.focus(); return; }
     var pin = cpEl('cp-operator-pin')?.value || '';
     if (!pin) { cpOperatorFeedback('Escribe el PIN de este perfil.', 'error'); cpEl('cp-operator-pin')?.focus(); return; }
+    const loginUser=window._currentUserId;
     var selected;
     var valid = false;
     button.disabled = true;
@@ -15105,7 +15071,8 @@ to authenticated;`;
     try {
       if (id === 'owner') {
         selected = cpOwnerActor();
-        valid = pin === String(window._PIN_ADMIN || (typeof PIN_ADMIN !== 'undefined' ? PIN_ADMIN : '1234'));
+        if (!window._PIN_ADMIN) { cpToggleOwnerRecovery(true); cpOperatorFeedback('Define tu primer PIN con la contraseña de tu cuenta.'); return; }
+        valid = window._PIN_ADMIN.startsWith('pbkdf2$') ? await window.cpOwnerPinMatches(pin) : pin === window._PIN_ADMIN;
       } else {
         selected = cpEnterprise.team.find(function (member) { return member.id === id && member.active !== false; });
         if (selected) valid = await cpVerifyPin(pin, selected.pinHash);
@@ -15117,6 +15084,7 @@ to authenticated;`;
     } finally {
       button.disabled = false;
     }
+    if(loginUser!==window._currentUserId||cpEl('cp-operator-select')?.value!==id)return;
     if (!selected || !valid) {
       cpOperatorFeedback(id === 'owner' ? 'PIN incorrecto. Usa tu PIN configurado o recupera el acceso con la contraseña de tu cuenta.' : 'PIN incorrecto. Verifica el PIN de este operador.', 'error');
       cpEl('cp-operator-pin')?.focus();
@@ -18715,6 +18683,7 @@ window.cpResetCRM=function(){
 <script src="planning.js"></script>
 <script src="insights.js"></script>
 <script src="service_center.js"></script>
+<script src="commercial.js"></script>
 <script src="portal-sync.js"></script>
 <script src="keyboard.js"></script>
 </body></html>
