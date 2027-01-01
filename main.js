@@ -3,6 +3,18 @@ const path = require('node:path')
 const fs = require('node:fs/promises')
 const {pathToFileURL} = require('node:url')
 const {createBusinessPDF} = require('./business-pdf.cjs')
+const routes=require('./route-service.cjs')
+function trustedApp(event){
+ return event.senderFrame===event.sender.mainFrame&&event.senderFrame.url.split('#')[0]===pathToFileURL(path.join(__dirname,'Facture01.html')).href
+}
+ipcMain.handle('cp:gps',async(event,p)=>{
+ if(!trustedApp(event))return {error:'Origen no válido'}
+ try{return {data:await routes.traccar(p)}}catch(e){return {error:/^(Traccar |Sin posición|Revisa |Escribe |Selecciona )/.test(e.message)?e.message:'Verifica el servidor HTTPS, su certificado y la conexión.'}}
+})
+ipcMain.handle('cp:external',async(event,url)=>{
+ if(!trustedApp(event)||!routes.external(url))return false
+ try{await shell.openExternal(url);return true}catch{return false}
+})
 let savingBusinessPDF=false
 ipcMain.handle('cp:save-business-pdf',async(event,data)=>{
   const trusted=pathToFileURL(path.join(__dirname,'Facture01.html')).href
@@ -29,6 +41,7 @@ function createWindow() {
       nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true
     }
   })
+  win.webContents.setUserAgent('CorePoint/'+app.getVersion()+' (+https://github.com/nexoravisionpro/app-electron)')
   win.webContents.on('will-navigate',event=>event.preventDefault())
   win.webContents.on('will-attach-webview',event=>event.preventDefault())
   win.webContents.on('did-create-window',child=>{

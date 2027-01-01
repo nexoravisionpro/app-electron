@@ -1,6 +1,6 @@
 {
   "name": "html-basico",
-  "version": "1.0.3-crm.19",
+  "version": "1.0.3-crm.20",
   "main": "main.js",
   "scripts": {
     "test": "npm run check:source",
@@ -10,7 +10,7 @@
     "dist:zip": "electron-builder --mac zip",
     "dist:win": "electron-builder --win",
     "dist:review": "electron-builder --publish never",
-    "check:source": "node scripts/check-package.cjs && node tests/inventory-suite-model.cjs && node tests/work-suite-expansion.cjs && node tests/work-suite-forms.cjs && node tests/advanced-coverage.cjs && node tests/keyboard-dom.cjs && node tests/commercial.cjs"
+    "check:source": "node scripts/check-package.cjs && node tests/inventory-suite-model.cjs && node tests/work-suite-expansion.cjs && node tests/work-suite-forms.cjs && node tests/advanced-coverage.cjs && node tests/keyboard-dom.cjs && node tests/commercial.cjs && node tests/routes.cjs"
   },
   "keywords": [],
   "author": "Nexora Vision Pro",
@@ -89,6 +89,8 @@
       "inventory-suite.css",
       "portal-sync.js",
       "commercial.js",
+      "routes.js",
+      "route-service.cjs",
       "keyboard.js",
       "keyboard.css",
       "vendor/*"

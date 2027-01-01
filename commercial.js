@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const version='1.0.3-crm.19';
+ const version='1.0.3-crm.20';
  const owner=()=>!!window._currentUserId&&!window._cpOperatorRequired&&window.cpEnterpriseStatus?.().actor?.role==='owner';
  window.cpOwnerAccess=owner;
  window.cpSafePreferences=raw=>{
@@ -18,7 +18,7 @@
  };
  // Electron no implementa window.prompt. Mantener foco, Escape, Enter y cancelación.
  let modal;
- window.cpAsk=(message,initial='',type='text')=>new Promise(resolve=>{
+ window.cpAsk=(message,initial='',type='text',choices=[])=>new Promise(resolve=>{
   if(modal)return resolve(null);
   const account=window._currentUserId;
   const dlg=modal=document.createElement('dialog');
@@ -27,8 +27,13 @@
   dlg.innerHTML='<form><label style="display:grid;gap:12px;font-weight:650"><span></span><input required autocomplete="off" maxlength="2000" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:8px"></label><div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end"><button type="button" class="btn-secondary">Cancelar</button><button class="btn-primary">Continuar</button></div></form>';
   document.body.append(dlg);
   dlg.querySelector('span').textContent=message;
-  const field=dlg.querySelector('input');
-  field.type=type;field.value=initial;
+  let field=dlg.querySelector('input');
+  if(type==='select'){
+   const select=document.createElement('select');select.required=true;select.style.cssText=field.style.cssText;
+   for(const [value,label] of choices)select.add(new Option(label,value));
+   field.replaceWith(select);field=select;
+  }else field.type=type;
+  field.value=initial;
   if(type==='password'){field.maxLength=6;field.inputMode='numeric';field.pattern='[0-9]{4,6}'}
   dlg.querySelector('form').onsubmit=e=>{e.preventDefault();dlg.close('ok')};
   dlg.querySelector('button').onclick=()=>dlg.close();
@@ -36,7 +41,7 @@
    const value=dlg.returnValue==='ok'&&account===window._currentUserId?field.value:null;
    field.value='';dlg.remove();modal=null;resolve(value);
   };
-  dlg.showModal();field.focus();field.select();
+  dlg.showModal();field.focus();field.select?.();
  });
  const host=document.querySelector('#view-config .config-layout');
  if(!host)return;
@@ -85,6 +90,7 @@
   }));
  }
  function clear(){
+  window.CPFleet?.reset();
   ++generation;planUser=null;checking=ready=false;modal?.close();card.hidden=true;
   $('cp-service-info').textContent='';result('');
  }
